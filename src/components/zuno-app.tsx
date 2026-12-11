@@ -108,7 +108,14 @@ export function ZunoApp() {
   const { preferences } = workspace;
 
   useEffect(() => {
-    const spot = (event: PointerEvent) => {
+    // Drawing emits many pointer events. Keep the decorative spotlight out of that path.
+    if (view === "studio" || reducedMotion || preferences.effects === "minimal") return;
+    let frame = 0;
+    let pending: PointerEvent | undefined;
+    const paint = () => {
+      frame = 0;
+      const event = pending;
+      if (!event) return;
       const target = (event.target as Element | null)?.closest?.<HTMLElement>(
         ".glass, .discover-card",
       );
@@ -117,9 +124,16 @@ export function ZunoApp() {
       target.style.setProperty("--mx", `${event.clientX - box.left}px`);
       target.style.setProperty("--my", `${event.clientY - box.top}px`);
     };
+    const spot = (event: PointerEvent) => {
+      pending = event;
+      if (!frame) frame = requestAnimationFrame(paint);
+    };
     window.addEventListener("pointermove", spot, { passive: true });
-    return () => window.removeEventListener("pointermove", spot);
-  }, []);
+    return () => {
+      window.removeEventListener("pointermove", spot);
+      cancelAnimationFrame(frame);
+    };
+  }, [view, reducedMotion, preferences.effects]);
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(""), 4000);

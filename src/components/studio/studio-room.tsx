@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { javascript } from "@codemirror/lang-javascript";
@@ -198,6 +198,14 @@ function RoomWorkspace({ roomId, token, name }: { roomId: string; token: string;
       setNotice("Não foi possível copiar. Use o endereço completo desta página como convite.");
     }
   }
+  function guardNavigation(event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      (codeDirty || notesDirty) &&
+      !window.confirm("Há rascunhos não compartilhados. Sair sem salvar?")
+    ) {
+      event.preventDefault();
+    }
+  }
   const challenge = challenges.find((c) => c.id === room?.challengeId);
   const codeConflict = !!room && codeDirty && room.state.codeVersion !== codeBase;
   const notesConflict = !!room && notesDirty && room.state.notesVersion !== notesBase;
@@ -205,10 +213,15 @@ function RoomWorkspace({ roomId, token, name }: { roomId: string; token: string;
     <div className="studio-shell room-shell">
       <AmbientBackground reduced={false} theme="violet" />
       <header className="studio-top room-top">
-        <Link href="/studio" className="studio-back" aria-label="Voltar aos desafios">
+        <Link
+          href="/studio"
+          className="studio-back"
+          aria-label="Voltar aos desafios"
+          onClick={guardNavigation}
+        >
           <ArrowLeft size={18} />
         </Link>
-        <Link href="/studio" aria-label="Zuno Studio">
+        <Link href="/studio" aria-label="Zuno Studio" onClick={guardNavigation}>
           <Brand theme="violet" />
         </Link>
         <span className="studio-wordmark">STUDIO</span>
@@ -287,7 +300,12 @@ function RoomWorkspace({ roomId, token, name }: { roomId: string; token: string;
                 </button>
               ))}
               <span className="workbench-saved">
-                <Check size={12} /> sala salva
+                <Check size={12} />{" "}
+                {codeDirty || notesDirty
+                  ? "rascunho local"
+                  : connected
+                    ? "sala sincronizada"
+                    : "offline"}
               </span>
               <button
                 className="mobile-context-toggle"

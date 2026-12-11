@@ -7,6 +7,3 @@ out/
 tmp/
 test-results/
 playwright-report/
-api/dist/
-api/data/
-data/

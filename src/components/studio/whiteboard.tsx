@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { BoardElement } from "../../../shared/studio";
 import type { OperationInput } from "@/hooks/use-studio-room";
+import { noteGeometry, pointBounds } from "@/lib/board-geometry";
 type Tool = "select" | BoardElement["kind"];
 type Point = { x: number; y: number };
 const colors = ["#c4a7ff", "#ff91d5", "#7de6d2", "#ffcf91"] as const;
@@ -42,10 +43,11 @@ export function Whiteboard({
     svg = useRef<SVGSVGElement>(null);
   const marker = useId().replace(/:/g, "");
   function point(e: PointerEvent<SVGSVGElement>): Point {
-    const box = e.currentTarget.getBoundingClientRect();
+    const matrix = e.currentTarget.getScreenCTM();
+    const local = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix?.inverse());
     return {
-      x: Math.max(0, Math.min(1600, ((e.clientX - box.left) * 1600) / box.width)),
-      y: Math.max(0, Math.min(1000, ((e.clientY - box.top) * 1000) / box.height)),
+      x: Math.max(0, Math.min(1600, local.x)),
+      y: Math.max(0, Math.min(1000, local.y)),
     };
   }
   function down(e: PointerEvent<SVGSVGElement>) {
@@ -64,8 +66,9 @@ export function Whiteboard({
             kind: tool as BoardElement["kind"],
             x: p.x,
             y: p.y,
-            width: tool === "note" ? 240 : 0,
-            height: tool === "note" ? 130 : 0,
+            width: 0,
+            height: 0,
+            ...(tool === "note" ? noteGeometry(p, text) : {}),
             text: tool === "note" ? text : "",
             color,
             points: tool === "pen" || tool === "arrow" ? [p] : [],
@@ -98,7 +101,8 @@ export function Whiteboard({
         })),
       };
     } else if (next.kind === "pen") {
-      next.points = [...next.points, p].slice(-500);
+      if (next.points.length < 500) next.points = [...next.points, p];
+      Object.assign(next, pointBounds(next.points));
     } else if (next.kind === "arrow") {
       next.points = [g.start, p];
       next.x = Math.min(g.start.x, p.x);
@@ -342,28 +346,34 @@ export function Whiteboard({
         <form
           onSubmit={async (e) => {
             e.preventDefault();
+            if (saving || !connected || !text.trim()) return;
+            setSaving(true);
             const el: BoardElement = {
               id: crypto.randomUUID(),
               kind: "note",
-              x: 60 + (elements.length % 5) * 260,
-              y: 60 + Math.floor((elements.length % 20) / 5) * 180,
-              width: 240,
-              height: 150,
+              ...noteGeometry(
+                {
+                  x: 60 + (elements.length % 5) * 260,
+                  y: 60 + Math.floor((elements.length % 20) / 5) * 180,
+                },
+                text,
+              ),
               color,
               text,
               points: [],
               version: 0,
             };
             await send({ type: "board.put", element: el, baseVersion: -1 });
+            setSaving(false);
           }}
         >
           <input
             aria-label="Conteúdo da nota acessível"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            maxLength={100}
+            maxLength={200}
           />
-          <button disabled={!connected}>Adicionar nota</button>
+          <button disabled={!connected || saving || !text.trim()}>Adicionar nota</button>
         </form>
         {elements.map((el, i) => (
           <button

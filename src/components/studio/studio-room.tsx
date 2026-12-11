@@ -223,7 +223,7 @@ function RoomWorkspace({
   }
   async function sendChat(e: FormEvent) {
     e.preventDefault();
-    if (!chat.trim()) return;
+    if (!connected || chatBusy || !chat.trim()) return;
     setChatBusy(true);
     const result = await send({ type: "chat.send", text: chat });
     setChatBusy(false);
@@ -669,6 +669,13 @@ function RoomWorkspace({
                     placeholder="Compartilhe uma ideia…"
                     value={chat}
                     onChange={(e) => setChat(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        if (!e.repeat) e.currentTarget.form?.requestSubmit();
+                      }
+                    }}
+                    aria-describedby="studio-chat-shortcut"
                     maxLength={1500}
                     disabled={chatBusy}
                     rows={2}
@@ -681,6 +688,9 @@ function RoomWorkspace({
                     <Send size={17} />
                   </button>
                 </form>
+                <small id="studio-chat-shortcut" className="studio-label">
+                  Enter envia · Shift+Enter quebra a linha
+                </small>
               </div>
             )}
           </aside>

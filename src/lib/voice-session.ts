@@ -1,3 +1,4 @@
+import { VoiceLevelMeter } from "./voice-levels";
 import { playSound } from "./sounds";
 import type { Socket } from "socket.io-client";
 import type {
@@ -62,6 +63,8 @@ export class VoiceSession {
   private expiry?: ReturnType<typeof setTimeout>;
   private meter?: ReturnType<typeof setInterval>;
   private disposed = false;
+  private levelMeter?: VoiceLevelMeter;
+  private readingLevels = false;
   constructor(
     private socket: Socket,
     private options: Options,
@@ -131,6 +134,8 @@ export class VoiceSession {
       );
       if (generation !== this.generation) return;
       this.self = result.self;
+      this.levelMeter = new VoiceLevelMeter();
+      this.levelMeter.watch(this.self.id, stream);
       this.config = result.config;
       this.update({ status: "joined" });
       playSound("voiceJoin");
@@ -148,7 +153,7 @@ export class VoiceSession {
         },
         Math.max(0, result.config.expiresAt - Date.now()),
       );
-      this.meter = setInterval(() => void this.levels(), 600);
+      this.meter = setInterval(() => void this.levels(), 150);
     } catch (error) {
       if (generation !== this.generation) return;
       this.leave();
@@ -172,6 +177,8 @@ export class VoiceSession {
     if (this.socket.connected && this.view.status !== "idle") this.socket.emit("voice.leave");
     clearTimeout(this.expiry);
     clearInterval(this.meter);
+    this.levelMeter?.close();
+    this.levelMeter = undefined;
     for (const id of this.peers.keys()) this.closePeer(id);
     this.stream?.getTracks().forEach((t) => {
       t.onended = null;
@@ -232,7 +239,12 @@ export class VoiceSession {
       if (!members.some((m) => m.id === id && m.session === peer.member.session))
         this.closePeer(id);
     for (const member of members) {
-      if (member.id === this.self.id || this.peers.has(member.id)) continue;
+      if (member.id === this.self.id) continue;
+      const existing = this.peers.get(member.id);
+      if (existing) {
+        existing.member = member;
+        continue;
+      }
       const pc = new RTCPeerConnection(this.config),
         audio = new Audio();
       audio.autoplay = true;
@@ -256,6 +268,7 @@ export class VoiceSession {
           return;
         }
         audio.srcObject = event.streams[0] ?? new MediaStream([event.track]);
+        this.levelMeter?.watch(member.id, audio.srcObject as MediaStream);
         void audio.play().catch(() => {
           if (this.peers.get(member.id) === peer) this.update({ playbackBlocked: true });
         });
@@ -366,6 +379,7 @@ export class VoiceSession {
     const peer = this.peers.get(id);
     if (!peer) return;
     this.peers.delete(id);
+    this.levelMeter?.drop(id);
     clearTimeout(peer.timer);
     peer.pc.ontrack = null;
     peer.pc.onicecandidate = null;
@@ -388,6 +402,9 @@ export class VoiceSession {
     this.applyState();
   }
   private applyState() {
+    if ((this.view.muted || this.view.deafened) && this.self) {
+      this.update({ speaking: this.view.speaking.filter((id) => id !== this.self!.id) });
+    }
     this.stream?.getAudioTracks().forEach((t) => {
       t.enabled = !this.view.muted && !this.view.deafened;
     });
@@ -440,28 +457,40 @@ export class VoiceSession {
     };
   }
   private async levels() {
+    if (this.readingLevels || this.view.status !== "joined") return;
+    this.readingLevels = true;
     const generation = this.generation,
       speaking = new Set<string>();
     try {
+      const now = performance.now();
+      if (
+        this.self &&
+        !this.view.muted &&
+        !this.view.deafened &&
+        this.levelMeter?.speaking(this.self.id, 0, now)
+      )
+        speaking.add(this.self.id);
       for (const [id, peer] of this.peers) {
+        let fallback = 0;
+        if (peer.member.muted || peer.member.deafened) continue;
         const stats = await peer.pc.getStats();
         stats.forEach((s) => {
-          if (s.type === "inbound-rtp" && s.kind === "audio" && s.audioLevel > 0.025)
-            speaking.add(id);
-          if (
-            s.type === "media-source" &&
-            s.kind === "audio" &&
-            s.audioLevel > 0.025 &&
-            !this.view.muted &&
-            !this.view.deafened &&
-            this.self
-          )
-            speaking.add(this.self.id);
+          if (s.type === "inbound-rtp" && s.kind === "audio") fallback = s.audioLevel || 0;
         });
+        if (this.levelMeter?.speaking(id, fallback, now)) speaking.add(id);
       }
-      if (generation === this.generation) this.update({ speaking: [...speaking] });
+      if (generation !== this.generation) return;
+      const next = [...speaking]
+        .filter((id) => {
+          if (id === this.self?.id) return !this.view.muted && !this.view.deafened;
+          return this.view.members.some((m) => m.id === id && !m.muted && !m.deafened);
+        })
+        .sort();
+      if (next.join() !== this.view.speaking.join()) this.update({ speaking: next });
     } catch {
-      /* A peer may leave while stats are being collected. */
+      // A peer may leave while stats are collected.
+    } finally {
+      this.readingLevels = false;
     }
   }
 }

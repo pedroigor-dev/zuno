@@ -232,3 +232,72 @@
   font-size: 11px;
   color: var(--muted);
 }
+.participant-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface, #342047);
+  color: var(--text, #eee5ff);
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 0 0 2px transparent;
+}
+.participant-avatar > img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.participant-avatar.is-speaking {
+  box-shadow: 0 0 0 2px #42d987;
+}
+.sidebar-voice-members {
+  list-style: none;
+  margin: 3px 0 10px 24px;
+  padding: 0;
+}
+.sidebar-voice-members > li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  padding: 4px 8px;
+  color: var(--muted);
+}
+.sidebar-voice-members .participant-avatar {
+  width: 26px;
+  height: 26px;
+  flex-basis: 26px;
+}
+.sidebar-voice-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.sidebar-voice-name small {
+  margin-left: 6px;
+  font-size: 10px;
+  opacity: 0.7;
+}
+.presence-stack > .participant-avatar {
+  padding: 0;
+  overflow: visible;
+}
+.participants > span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.participants .participant-avatar {
+  width: 28px;
+  height: 28px;
+  flex-basis: 28px;
+}

@@ -1,4 +1,5 @@
 "use client";
+import { ParticipantAvatar } from "../participant-avatar";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -327,10 +328,8 @@ function RoomWorkspace({
           title={people.map((p) => p.name).join(", ")}
           aria-label={`${people.length} participantes conectados`}
         >
-          {people.slice(0, 3).map((p, i) => (
-            <span key={p.id} style={{ background: ["#7752b1", "#a74887", "#327d80"][i] }}>
-              {p.name.slice(0, 2).toUpperCase()}
-            </span>
+          {people.slice(0, 3).map((p) => (
+            <ParticipantAvatar key={p.id} id={p.id} name={p.name} avatar={p.avatar} />
           ))}
           <small>{people.length}</small>
         </div>
@@ -657,9 +656,9 @@ function RoomWorkspace({
                   </h3>
                   {people.map((p) => (
                     <span key={p.id}>
-                      <i />
+                      <ParticipantAvatar id={p.id} name={p.name} avatar={p.avatar} />
                       {p.name}
-                      {p.name === name ? " (você)" : ""}
+                      {p.id === socket?.id ? " (você)" : ""}
                     </span>
                   ))}
                 </div>

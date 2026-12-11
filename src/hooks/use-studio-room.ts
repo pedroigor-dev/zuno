@@ -1,7 +1,14 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import type { Operation, OperationResult, Presence, Room } from "../../shared/studio";
+import type {
+  Operation,
+  OperationResult,
+  Presence,
+  Room,
+  VoiceChannels,
+} from "../../shared/studio";
+import { liveRoom } from "@/lib/live-room";
 import { playSound } from "@/lib/sounds";
 import { API_URL, rememberRoom } from "@/lib/studio-client";
 export type OperationInput = Operation extends infer O
@@ -36,10 +43,12 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
     ref.current = socket;
     setSocket(socket);
     socket.on("connect", () => {
+      liveRoom.open(socket, roomId);
       setStatus("connected");
       setError("");
     });
     socket.on("disconnect", () => {
+      liveRoom.clear(socket);
       setStatus("offline");
       setPeople([]);
     });
@@ -56,7 +65,9 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
       rememberRoom(next, token);
     });
     socket.on("room.presence", setPeople);
+    socket.on("voice.channels", (channels: VoiceChannels) => liveRoom.channels(socket, channels));
     return () => {
+      liveRoom.clear(socket);
       socket.disconnect();
       ref.current = undefined;
     };

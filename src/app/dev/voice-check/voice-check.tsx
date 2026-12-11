@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import { StudioAuthGate } from "@/components/studio/studio-auth";
 import { API_URL, createStudioRoom } from "@/lib/studio-client";
-import { VoiceSession } from "@/lib/voice-session";
+import { VoiceSession, type VoiceView } from "@/lib/voice-session";
 
 /** Opt-in authenticated media check using generated audio, never a microphone. */
 export function VoiceCheck({ requireRelay = false }: { requireRelay?: boolean }) {
@@ -15,6 +15,7 @@ export function VoiceCheck({ requireRelay = false }: { requireRelay?: boolean })
     setBusy(true);
     setLog("Preparando dois participantes com áudio sintético…");
     const context = new AudioContext();
+    const views: VoiceView[] = [];
     const sockets: Socket[] = [],
       sessions: VoiceSession[] = [],
       streams: MediaStream[] = [];
@@ -67,11 +68,21 @@ export function VoiceCheck({ requireRelay = false }: { requireRelay?: boolean })
           });
         });
         assertActive();
-        const session = new VoiceSession(socket, { media: source, changed: () => {} });
+        const index = sessions.length;
+        const session = new VoiceSession(socket, {
+          media: source,
+          changed: (view) => {
+            views[index] = view;
+          },
+        });
         session.setVolume(0);
         sessions.push(session);
       }
-      await Promise.all(sessions.map((s) => s.join("lounge")));
+      await sessions[0].join("lounge");
+      for (let i = 0; i < 20 && !views[0]?.speaking.includes(sockets[0].id!); i++) await delay(100);
+      if (!views[0]?.speaking.includes(sockets[0].id!))
+        throw new Error("Indicador local não detectou áudio sozinho na sala.");
+      await sessions[1].join("lounge");
       let a = await sessions[0].stats(),
         b = await sessions[1].stats();
       for (let i = 0; i < 30 && !(a.received > 0 && b.received > 0); i++) {
@@ -92,7 +103,15 @@ export function VoiceCheck({ requireRelay = false }: { requireRelay?: boolean })
       setLog(
         `Áudio bidirecional confirmado: A recebeu ${a.received} bytes; B recebeu ${b.received} bytes. Verificando controles…`,
       );
+      for (let i = 0; i < 20 && !views[1]?.speaking.includes(sockets[0].id!); i++) await delay(100);
+      if (!views[1]?.speaking.includes(sockets[0].id!))
+        throw new Error("Indicador remoto não detectou a fala.");
       sessions[0].setMuted(true);
+      if (views[0]?.speaking.includes(sockets[0].id!))
+        throw new Error("Mute deixou indicador local ativo.");
+      for (let i = 0; i < 20 && views[1]?.speaking.includes(sockets[0].id!); i++) await delay(100);
+      if (views[1]?.speaking.includes(sockets[0].id!))
+        throw new Error("Mute deixou indicador remoto ativo.");
       if ((await sessions[0].stats()).tracks.some((t) => t.enabled))
         throw new Error("Mute não desativou a faixa.");
       sessions[0].setMuted(false);
@@ -122,7 +141,7 @@ export function VoiceCheck({ requireRelay = false }: { requireRelay?: boolean })
       if ((await sessions[0].stats()).tracks.length || (await sessions[1].stats()).peers)
         throw new Error("Desconexão não liberou recursos.");
       setLog(
-        `PASSOU — WebRTC bidirecional (${a.received}/${b.received} bytes recebidos; rotas ${a.routes.join(",")}/${b.routes.join(",")}), mute, deafen, saída, reentrada e desconexão. Nenhum microfone foi capturado.`,
+        `PASSOU — WebRTC bidirecional (${a.received}/${b.received} bytes recebidos; rotas ${a.routes.join(",")}/${b.routes.join(",")}), indicador de fala local e remoto, mute, deafen, saída, reentrada e desconexão. Nenhum microfone foi capturado.`,
       );
     } catch (e) {
       if (!disposed) setLog(`FALHOU — ${e instanceof Error ? e.message : String(e)}`);

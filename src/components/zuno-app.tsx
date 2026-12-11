@@ -1,4 +1,5 @@
 "use client";
+import { VoiceChannelMembers } from "./studio/voice-channel-members";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
@@ -496,10 +497,12 @@ export function ZunoApp() {
                     <Volume2 size={18} />
                     <span>Sala de estar</span>
                   </button>
+                  <VoiceChannelMembers channel="lounge" />
                   <button className="channel-button" onClick={() => openVoice("focus")}>
                     <Volume2 size={18} />
                     <span>Foco & companhia</span>
                   </button>
+                  <VoiceChannelMembers channel="focus" />
                 </ChannelCategory>
                 <p className="community-local-note">
                   Conversas locais · voz e colaboração no Studio

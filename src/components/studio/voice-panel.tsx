@@ -10,6 +10,8 @@ import {
   Volume2,
   ChevronDown,
 } from "lucide-react";
+import { ParticipantAvatar } from "../participant-avatar";
+import { liveRoom } from "@/lib/live-room";
 import { VoiceSession, emptyVoice, type VoiceView } from "@/lib/voice-session";
 import type { VoiceChannel } from "../../../shared/studio";
 
@@ -31,7 +33,12 @@ export function VoicePanel({
   useEffect(() => {
     setView(emptyVoice);
     if (!socket) return;
-    const current = new VoiceSession(socket, { changed: setView });
+    const current = new VoiceSession(socket, {
+      changed: (next) => {
+        setView(next);
+        liveRoom.voice(socket, next);
+      },
+    });
     session.current = current;
     return () => {
       current.dispose();
@@ -166,7 +173,11 @@ export function VoicePanel({
                     key={m.id}
                     className={view.speaking.includes(m.id) && !m.muted ? "speaking" : ""}
                   >
-                    <span className="voice-avatar">{m.name.slice(0, 2).toUpperCase()}</span>
+                    <ParticipantAvatar
+                      name={m.name}
+                      avatar={m.avatar}
+                      speaking={view.speaking.includes(m.id) && !m.muted && !m.deafened}
+                    />
                     <span>
                       {m.name}
                       <small>

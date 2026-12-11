@@ -5,8 +5,8 @@ import { StudioAuthGate } from "@/components/studio/studio-auth";
 import { API_URL, createStudioRoom } from "@/lib/studio-client";
 import { VoiceSession } from "@/lib/voice-session";
 
-/** Development-only, repeatable media integration check using generated audio, never a microphone. */
-export function VoiceCheck() {
+/** Opt-in authenticated media check using generated audio, never a microphone. */
+export function VoiceCheck({ requireRelay = false }: { requireRelay?: boolean }) {
   const [log, setLog] = useState("Pronto para testar."),
     [busy, setBusy] = useState(false);
   const cleanup = useRef<() => void>(() => {});
@@ -82,6 +82,13 @@ export function VoiceCheck() {
       }
       if (!a.received || !b.received)
         throw new Error(`Áudio não recebido: A=${a.received}, B=${b.received}`);
+      if (
+        requireRelay &&
+        (!a.routes.length ||
+          !b.routes.length ||
+          [...a.routes, ...b.routes].some((r) => r !== "relay"))
+      )
+        throw new Error("O teste público exige relay nos dois participantes.");
       setLog(
         `Áudio bidirecional confirmado: A recebeu ${a.received} bytes; B recebeu ${b.received} bytes. Verificando controles…`,
       );
@@ -127,7 +134,7 @@ export function VoiceCheck() {
   return (
     <StudioAuthGate>
       <main style={{ padding: 32, maxWidth: 800 }}>
-        <h1>Verificação de voz · desenvolvimento</h1>
+        <h1>Verificação de voz · diagnóstico</h1>
         <p>
           Dois clientes reais WebRTC, com áudio gerado e saída silenciosa. Sem captar o microfone.
         </p>

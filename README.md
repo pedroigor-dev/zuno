@@ -119,7 +119,7 @@ npm run typecheck
 
 Os testes cobrem transformações do estado local e regressões na geometria do quadro. A API possui testes de integração separados com clientes Socket.IO reais, executados em SQLite e PostgreSQL: convites inválidos, concorrência, repetição de operações, isolamento de salas, limites de conteúdo e persistência após reinício.
 
-A verificação manual no navegador incluiu criação e entrada na sala, duas sessões simultâneas, quadro, compartilhamento de código, conflito entre editores e conversa. Os modelos de GitHub Actions ficam em `docs/ci.yml` nos dois repositórios. Ainda não estão ativos: a conexão GitHub atual não possui permissão `workflow`. Para ativá-los, publique os arquivos em `.github/workflows/ci.yml` usando uma conexão com essa permissão.
+A verificação manual no navegador incluiu criação e entrada na sala, duas sessões simultâneas, quadro, compartilhamento de código, conflito entre editores e conversa. A CI está configurada em `.github/workflows/ci.yml` e executa testes, build de produção e checagem de tipos a cada push ou pull request. Acompanhe as execuções em [GitHub Actions](https://github.com/pedroigor-dev/zuno/actions).
 
 ## Limites conhecidos
 

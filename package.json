@@ -17,19 +17,29 @@
     "@codemirror/lang-javascript": "^6.2.5",
     "@codemirror/lang-python": "^6.2.1",
     "@codemirror/theme-one-dark": "^6.1.3",
+    "@excalidraw/excalidraw": "^0.18.1",
     "@uiw/react-codemirror": "^4.25.14",
+    "html-to-image": "^1.11.13",
     "lucide-react": "latest",
     "motion": "latest",
     "next": "latest",
-    "react": "latest",
-    "react-dom": "latest",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "socket.io-client": "^4.8.4",
     "zod": "^4.6.7"
   },
   "overrides": {
     "engine.io-client": {
       "ws": "^8.23.0"
-    }
+    },
+    "@excalidraw/excalidraw": {
+      "nanoid": "^3.3.18"
+    },
+    "@excalidraw/mermaid-to-excalidraw": {
+      "nanoid": "^5.1.16"
+    },
+    "lodash-es": "^4.18.1",
+    "katex": "^0.19.1"
   },
   "devDependencies": {
     "@types/node": "latest",

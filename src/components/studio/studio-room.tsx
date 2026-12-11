@@ -28,7 +28,8 @@ import { Brand } from "@/components/brand-mark";
 import { AmbientBackground } from "@/components/ambient-background";
 import { useStudioRoom } from "@/hooks/use-studio-room";
 import { participantName, recentRooms } from "@/lib/studio-client";
-import { Whiteboard } from "./whiteboard";
+import { Whiteboard } from "./advanced-whiteboard";
+import { CodeTools } from "./code-tools";
 import { challenges, type Room } from "../../../shared/studio";
 
 const CodeMirror = dynamic(() => import("@uiw/react-codemirror"), {
@@ -327,7 +328,13 @@ function RoomWorkspace({ roomId, token, name }: { roomId: string; token: string;
               aria-labelledby={`tab-${tab}`}
             >
               {tab === "board" && (
-                <Whiteboard elements={room.state.board} send={send} connected={connected} />
+                <Whiteboard
+                  elements={room.state.board}
+                  drawing={room.state.drawing}
+                  roomId={roomId}
+                  send={send}
+                  connected={connected}
+                />
               )}
               {tab === "code" && (
                 <div className="code-panel">
@@ -418,13 +425,20 @@ function RoomWorkspace({ roomId, token, name }: { roomId: string; token: string;
                     basicSetup={{ lineNumbers: true, foldGutter: true, highlightActiveLine: true }}
                     aria-label="Editor de código da sala"
                   />
+                  <CodeTools
+                    code={code}
+                    language={language}
+                    roomId={roomId}
+                    token={token}
+                    connected={connected}
+                  />
                   <div className="editor-foot">
                     <span>
                       {codeDirty
                         ? "Rascunho local · clique em compartilhar para salvar"
                         : "Sincronizado com a sala"}
                     </span>
-                    <span>v{room.state.codeVersion} · edição e revisão, sem execução</span>
+                    <span>v{room.state.codeVersion} · TypeScript / JavaScript / Python</span>
                   </div>
                 </div>
               )}

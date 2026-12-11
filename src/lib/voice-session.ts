@@ -411,10 +411,16 @@ export class VoiceSession {
     const reports = await Promise.all([...this.peers.values()].map((p) => p.pc.getStats()));
     let received = 0,
       sent = 0;
+    const routes: string[] = [];
     for (const report of reports)
       report.forEach((s) => {
         if (s.type === "inbound-rtp" && s.kind === "audio") received += s.bytesReceived || 0;
         if (s.type === "outbound-rtp" && s.kind === "audio") sent += s.bytesSent || 0;
+        if (s.type === "transport" && s.selectedCandidatePairId) {
+          const pair = report.get(s.selectedCandidatePairId);
+          const candidate = pair && report.get(pair.localCandidateId);
+          if (candidate) routes.push(candidate.candidateType);
+        }
       });
     return {
       received,
@@ -423,6 +429,7 @@ export class VoiceSession {
         this.stream?.getAudioTracks().map((t) => ({ enabled: t.enabled, state: t.readyState })) ??
         [],
       peers: this.peers.size,
+      routes,
     };
   }
   private async levels() {

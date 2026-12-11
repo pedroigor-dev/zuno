@@ -1,6 +1,10 @@
 import { playSound } from "./sounds";
 import type { Room } from "../../shared/studio";
-export const API_URL = process.env.NEXT_PUBLIC_STUDIO_API_URL || "http://localhost:3002";
+// A same-origin reverse proxy keeps Secure/SameSite cookies working on temporary HTTPS domains.
+export const API_URL =
+  process.env.NEXT_PUBLIC_STUDIO_API_URL === "same-origin"
+    ? ""
+    : process.env.NEXT_PUBLIC_STUDIO_API_URL || "http://localhost:3002";
 export type RecentRoom = { id: string; title: string; challengeId: string; token: string };
 export function recentRooms(): RecentRoom[] {
   try {

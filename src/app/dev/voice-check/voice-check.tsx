@@ -115,7 +115,7 @@ export function VoiceCheck() {
       if ((await sessions[0].stats()).tracks.length || (await sessions[1].stats()).peers)
         throw new Error("Desconexão não liberou recursos.");
       setLog(
-        `PASSOU — WebRTC bidirecional (${a.received}/${b.received} bytes recebidos), mute, deafen, saída, reentrada e desconexão. Nenhum microfone foi capturado.`,
+        `PASSOU — WebRTC bidirecional (${a.received}/${b.received} bytes recebidos; rotas ${a.routes.join(",")}/${b.routes.join(",")}), mute, deafen, saída, reentrada e desconexão. Nenhum microfone foi capturado.`,
       );
     } catch (e) {
       if (!disposed) setLog(`FALHOU — ${e instanceof Error ? e.message : String(e)}`);

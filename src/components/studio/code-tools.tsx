@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toPng, toSvg, toBlob } from "html-to-image";
 import { Camera, Download, Play, Copy, X } from "lucide-react";
 import { API_URL } from "@/lib/studio-client";
@@ -137,6 +137,11 @@ function CodeImage({
   close: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    return () => previous?.focus();
+  }, []);
   const [background, setBackground] = useState<keyof typeof backgrounds>("Aurora"),
     [light, setLight] = useState(false),
     [padding, setPadding] = useState(40),
@@ -157,8 +162,10 @@ function CodeImage({
     try {
       const options = { pixelRatio: 2, cacheBust: true, skipFonts: true };
       if (kind === "clipboard") {
-        const blob = await toBlob(ref.current, options);
-        if (!blob) throw new Error("Imagem vazia.");
+        const blob = toBlob(ref.current, options).then((value) => {
+          if (!value) throw new Error("Imagem vazia.");
+          return value;
+        });
         await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
         setMessage("Imagem copiada.");
       } else {
@@ -170,7 +177,11 @@ function CodeImage({
         setMessage("Imagem exportada.");
       }
     } catch {
-      setMessage("Não foi possível exportar. Tente PNG ou reduza o tamanho do trecho.");
+      setMessage(
+        kind === "clipboard"
+          ? "Este navegador não permitiu copiar a imagem. Use Baixar PNG."
+          : "Não foi possível exportar. Tente PNG ou reduza o tamanho do trecho.",
+      );
     } finally {
       setBusy(false);
     }
@@ -180,9 +191,25 @@ function CodeImage({
       className="code-image-overlay"
       onKeyDown={(e) => {
         if (e.key === "Escape") close();
+        if (e.key === "Tab") {
+          const items = dialog.current?.querySelectorAll<HTMLElement>(
+            "button:not(:disabled),input,select,a[href]",
+          );
+          if (!items?.length) return;
+          const first = items[0],
+            last = items[items.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
       }}
     >
       <section
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-label="Criar imagem do código"

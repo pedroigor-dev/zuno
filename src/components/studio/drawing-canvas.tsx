@@ -167,7 +167,11 @@ export default function DrawingCanvas({
       )
         merged.set(e.id, e as unknown as ExcalidrawElement);
     }
-    const restored = restoreElements([...merged.values()], local);
+    const ordered = [...merged.values()].sort((a, b) => {
+      if (!a.index || !b.index) return 0;
+      return a.index < b.index ? -1 : a.index > b.index ? 1 : 0;
+    });
+    const restored = restoreElements(ordered, local);
     suppress.current = true;
     api.addFiles(Object.values(drawing.files) as unknown as Parameters<typeof api.addFiles>[0]);
     signature.current = keyOf(restored);
@@ -228,6 +232,9 @@ export default function DrawingCanvas({
     <div className={`drawing-shell ${expanded ? "drawing-expanded" : ""}`}>
       <div className="drawing-header">
         <span role="status">{status}</span>
+        <button onClick={() => api?.scrollToContent(undefined, { fitToContent: true })}>
+          Enquadrar
+        </button>
         <button onClick={restoreBackup}>Recuperar rascunho</button>
         <button onClick={() => setExpanded(!expanded)}>
           {expanded ? "Voltar à sala" : "Expandir quadro"}
@@ -272,7 +279,7 @@ export default function DrawingCanvas({
           <kbd>Espaço</kbd> mover
         </span>
         <span>
-          Duplo clique na seta para editar pontos · <kbd>?</kbd> todos os atalhos
+          <kbd>Ctrl + Enter</kbd> editar pontos da seta · <kbd>?</kbd> todos os atalhos
         </span>
       </div>
     </div>

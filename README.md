@@ -3,7 +3,7 @@
   <h1>zuno. studio</h1>
   <p><strong>Pense junto. Desenhe a ideia. Construa com código.</strong></p>
   <p>Uma bancada colaborativa para pessoas que desenvolvem software.</p>
-  <p>Next.js · TypeScript · CodeMirror · Socket.IO · WebGL</p>
+  <p>Next.js · TypeScript · Excalidraw · CodeMirror · Socket.IO · Docker · WebGL</p>
   <p><a href="https://github.com/pedroigor-dev/zuno-backend">Backend NestJS + PostgreSQL</a></p>
 </div>
 
@@ -19,19 +19,21 @@ Este repositório contém o **frontend**. A API está no repositório separado [
 
 ## O que funciona
 
-| Recurso                    | Comportamento nesta versão                                                    |
-| -------------------------- | ----------------------------------------------------------------------------- |
-| Salas por convite          | Criar uma bancada, copiar o link e entrar com um nome                         |
-| Quadro colaborativo        | Retângulos, setas, desenho livre, notas, mover e excluir elementos            |
-| Compartilhamento do quadro | Cada gesto é enviado ao soltar o ponteiro; exportação em SVG                  |
-| Código                     | Editor TypeScript, JavaScript e Python; compartilhamento explícito e download |
-| Conflitos                  | Código e decisões preservam o rascunho quando outra pessoa salva antes        |
-| Conversa e presença        | Mensagens e participantes conectados atualizados em tempo real                |
-| Desafios                   | Encurtador de URLs, two sum, rate limiter e uma bancada livre                 |
-| Decisões e checklist       | Anotações compartilhadas e progresso marcado pelo próprio grupo               |
-| Histórico local            | Os últimos convites ficam neste navegador para facilitar o retorno            |
+| Recurso                    | Comportamento nesta versão                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Salas por convite          | Criar uma bancada, copiar o link e entrar com um nome                                                                    |
+| Quadro colaborativo        | Excalidraw: formas, setas curvas e ortogonais, pontos, texto, imagens, grupos, camadas, zoom, atalhos e desfazer/refazer |
+| Compartilhamento do quadro | Sincronização por elemento após o gesto; importação de cenas e exportação PNG/SVG/Excalidraw                             |
+| Código                     | Editor TypeScript, JavaScript e Python; compartilhamento explícito e download                                            |
+| Execução                   | Container descartável, stdin, stdout/stderr, código de saída e duração                                                   |
+| Imagem de código           | Temas, fundos, largura, margem, fonte, título, linhas; PNG 2×, SVG e copiar imagem                                       |
+| Conflitos                  | Código e decisões preservam o rascunho quando outra pessoa salva antes                                                   |
+| Conversa e presença        | Mensagens e participantes conectados atualizados em tempo real                                                           |
+| Desafios                   | Encurtador de URLs, two sum, rate limiter e uma bancada livre                                                            |
+| Decisões e checklist       | Anotações compartilhadas e progresso marcado pelo próprio grupo                                                          |
+| Histórico local            | Os últimos convites ficam neste navegador para facilitar o retorno                                                       |
 
-**Não há execução de código nem correção automática de desafios.** O editor é uma área para escrever e revisar. O checklist não certifica que uma solução está correta.
+**Há execução de código, mas não correção automática de desafios.** O programa roda com limite de tempo e recursos, sem rede ou pacotes externos. O checklist não certifica que uma solução está correta. A saída é privada ao participante que executou; o código é compartilhado somente pelo botão correspondente.
 
 ## Rodar na sua máquina
 
@@ -45,7 +47,11 @@ C:/source/
 
 Primeiro, na pasta do backend:
 
+Copie `.env.example` para `.env`, configure um `RUNNER_SECRET` aleatório de pelo menos 32 caracteres e siga a [preparação do executor](https://github.com/pedroigor-dev/zuno-backend/blob/main/runner/README.md). O segredo nunca deve entrar no frontend.
+
 ```sh
+docker pull node:24-alpine
+docker pull python:3.13-alpine
 docker compose up -d --build
 ```
 
@@ -82,12 +88,12 @@ flowchart LR
 
 O frontend mantém rascunhos de código e decisões durante a sessão. Ao compartilhar, envia a versão de origem. A API rejeita alterações obsoletas e devolve o estado atual para comparação. Cada elemento do quadro tem sua própria versão, permitindo adicionar elementos distintos simultaneamente.
 
-Os snapshots possuem uma revisão crescente: mensagens atrasadas não fazem a interface voltar a uma versão anterior. O cliente não enfileira alterações offline; informa a desconexão e mantém os rascunhos na sessão para revisão após reconectar.
+Os snapshots possuem uma revisão crescente: mensagens atrasadas não fazem a interface voltar a uma versão anterior. O quadro guarda uma cópia local pendente e tenta sincronizá-la ao reconectar. Código e decisões continuam com compartilhamento explícito e detecção de conflito.
 
 ```text
 shared/studio.ts                 Contratos Zod e catálogo de desafios
 src/app/studio/                 Rotas, metadados e estilos do Studio
-src/components/studio/          Lobby, sala e quadro SVG
+src/components/studio/          Lobby, sala, quadro Excalidraw e ferramentas de código
 src/hooks/use-studio-room.ts    Conexão, presença, snapshots e confirmação
 src/lib/studio-client.ts        HTTP e convites recentes
 src/lib/board-geometry.ts       Limites geométricos das notas e dos traços
@@ -126,7 +132,13 @@ A verificação manual no navegador incluiu criação e entrada na sala, duas se
 - O link concede leitura e edição; nomes são apelidos, sem identidade verificada, papéis ou revogação de convite. Não use salas para segredos ou dados sensíveis.
 - Rascunhos não compartilhados ficam em memória e podem se perder ao fechar a sessão. A interface avisa antes de sair e permite baixar o código.
 - O Studio foi implementado para uma instância da API. Distribuir presença e eventos entre instâncias exige um adaptador e controles adicionais.
-- Há limites de 200 elementos, 500 pontos por traço, 200 mensagens recentes e conteúdo de código até 40 mil caracteres.
-- Não há CRDT, cursores remotos, desfazer/refazer, avaliação automática ou sandbox de execução nesta etapa.
+- Há limites de 500 elementos (incluindo exclusões), 3.000 pontos por traço, 2 MB por quadro, 200 mensagens recentes e código até 40 mil caracteres. Imagens devem ser PNG/JPEG/WebP de até aproximadamente 750 KB cada.
+- O quadro resolve conflitos pela versão e nonce de cada elemento. Edições simultâneas na mesma forma têm um vencedor determinístico; não há CRDT de texto nem cursores remotos.
+- Execução local controlada: até 7 segundos, 192 MB, 0,5 CPU e 64 KiB de saída. TypeScript usa remoção nativa de tipos do Node, sem typecheck. Docker não é isolamento absoluto para uma plataforma pública: o executor deve ficar em máquina dedicada com proteções adicionais antes desse uso.
+- A imagem do código limita a exportação a 200 linhas e 20 mil caracteres. O download do arquivo de código não tem esse limite de linhas.
 
-O próximo passo funcional é avaliar o uso das salas com pequenos grupos antes de adicionar autenticação e execução isolada de código.
+O próximo passo é validar o uso com pequenos grupos e adicionar autenticação, papéis e quotas persistentes antes de abrir o executor ao público.
+
+## Referências e escolhas
+
+O quadro usa o [SDK aberto do Excalidraw](https://docs.excalidraw.com/docs/@excalidraw/excalidraw/integration), em vez de reproduzir seu motor de geometria. A organização espacial de notas e conexões segue a ideia de [Canvas do Obsidian](https://help.obsidian.md/plugins/canvas), sem implementar vault, backlinks ou plugins do Obsidian. A exportação de código foi inspirada no [Carbon](https://carbon.now.sh/), com renderização local própria usando html-to-image. Os controles do executor seguem a documentação de [Docker run](https://docs.docker.com/engine/containers/run/).

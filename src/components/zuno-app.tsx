@@ -518,6 +518,7 @@ export function ZunoApp() {
                 communityId={community.id}
                 title={community.name}
                 name={preferences.name}
+                onExit={() => setView("chat")}
               />
             ) : (
               <main

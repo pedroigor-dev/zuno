@@ -39,7 +39,12 @@ const CodeMirror = dynamic(() => import("@uiw/react-codemirror"), {
   loading: () => <p className="editor-loading">Preparando o editor…</p>,
 });
 type Language = Room["state"]["language"];
-type RoomProps = { roomId: string; embeddedToken?: string; embeddedName?: string };
+type RoomProps = {
+  roomId: string;
+  embeddedToken?: string;
+  embeddedName?: string;
+  onExit?: () => void;
+};
 export function StudioRoom(props: RoomProps) {
   return (
     <StudioAuthGate>
@@ -47,7 +52,7 @@ export function StudioRoom(props: RoomProps) {
     </StudioAuthGate>
   );
 }
-function RoomEntry({ roomId, embeddedToken, embeddedName }: RoomProps) {
+function RoomEntry({ roomId, embeddedToken, embeddedName, onExit }: RoomProps) {
   const [token, setToken] = useState(""),
     [name, setName] = useState(""),
     [joined, setJoined] = useState(false),
@@ -113,7 +118,15 @@ function RoomEntry({ roomId, embeddedToken, embeddedName }: RoomProps) {
         <Link href="/studio">Voltar aos desafios</Link>
       </div>
     );
-  return <RoomWorkspace roomId={roomId} token={token} name={name} embedded={!!embeddedToken} />;
+  return (
+    <RoomWorkspace
+      roomId={roomId}
+      token={token}
+      name={name}
+      embedded={!!embeddedToken}
+      onExit={onExit}
+    />
+  );
 }
 
 function RoomWorkspace({
@@ -121,11 +134,13 @@ function RoomWorkspace({
   token,
   name,
   embedded,
+  onExit,
 }: {
   roomId: string;
   token: string;
   name: string;
   embedded: boolean;
+  onExit?: () => void;
 }) {
   const { room, status, error, people, send, clearError } = useStudioRoom(roomId, token, name);
   const [tab, setTab] = useState<"board" | "code" | "decisions" | "tasks">("board"),
@@ -234,6 +249,22 @@ function RoomWorkspace({
     <div className={`studio-shell room-shell ${embedded ? "is-embedded" : ""}`}>
       {!embedded && <AmbientBackground reduced={false} theme="violet" />}
       <header className="studio-top room-top">
+        {embedded && (
+          <button
+            className="embedded-back"
+            aria-label="Voltar à conversa"
+            title="Voltar à conversa"
+            onClick={() => {
+              if (
+                (!codeDirty && !notesDirty) ||
+                window.confirm("Há rascunhos não compartilhados. Sair sem salvar?")
+              )
+                onExit?.();
+            }}
+          >
+            <ArrowLeft size={18} />
+          </button>
+        )}
         {!embedded && (
           <>
             <Link

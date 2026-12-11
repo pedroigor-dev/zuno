@@ -28,10 +28,12 @@ function OpenWorkspace({
   communityId,
   title,
   name,
+  onExit,
 }: {
   communityId: string;
   title: string;
   name: string;
+  onExit: () => void;
 }) {
   const { account } = useStudioAuth();
   const [room, setRoom] = useState<RecentRoom>(),
@@ -69,12 +71,23 @@ function OpenWorkspace({
       </div>
     );
   return (
-    <StudioRoom key={room.id} roomId={room.id} embeddedToken={room.token} embeddedName={name} />
+    <StudioRoom
+      key={room.id}
+      roomId={room.id}
+      embeddedToken={room.token}
+      embeddedName={name}
+      onExit={onExit}
+    />
   );
 }
-export function EmbeddedStudio(props: { communityId: string; title: string; name: string }) {
+export function EmbeddedStudio(props: {
+  communityId: string;
+  title: string;
+  name: string;
+  onExit: () => void;
+}) {
   return (
-    <section className="embedded-studio" aria-label="Zuno Studio">
+    <section id="main-content" className="embedded-studio" aria-label="Zuno Studio">
       <StudioAuthGate>
         <OpenWorkspace {...props} />
       </StudioAuthGate>

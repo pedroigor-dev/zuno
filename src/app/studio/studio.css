@@ -2272,3 +2272,18 @@
     padding: 18px;
   }
 }
+
+.embedded-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ccb8e1;
+  padding: 9px;
+  border: 1px solid #ba9bda26;
+  border-radius: 9px;
+  background: #ad79d411;
+  flex-shrink: 0;
+}
+.embedded-back:hover {
+  background: #ad79d42a;
+}

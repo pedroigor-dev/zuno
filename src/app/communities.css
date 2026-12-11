@@ -1,0 +1,234 @@
+.community-header {
+  position: relative;
+  flex-shrink: 0;
+  z-index: 4;
+}
+.community-header .server-banner {
+  width: 100%;
+  height: 120px;
+}
+.community-actions {
+  position: absolute;
+  top: 49px;
+  left: 10px;
+  right: 10px;
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--adaptive-surface, #130d22);
+  box-shadow: 0 12px 36px #0006;
+}
+.community-actions > strong {
+  display: block;
+  padding: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.community-actions button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 8px;
+  border-radius: 7px;
+  font-size: 13px;
+  text-align: left;
+}
+.community-actions button:hover {
+  background: color-mix(in srgb, var(--a1) 22%, transparent);
+}
+.community-actions button kbd {
+  margin-left: auto;
+  font-size: 8px;
+  padding: 3px;
+}
+.community-actions hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 6px 0;
+}
+.sidebar-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 6px 2px 14px;
+  padding: 9px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--muted);
+  width: calc(100% - 4px);
+  font-size: 12px;
+}
+.sidebar-search span {
+  flex: 1;
+  text-align: left;
+}
+.sidebar-search kbd {
+  font-size: 8px;
+  padding: 3px;
+}
+.category-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  flex: 1;
+  text-align: left;
+  font: inherit;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.category-toggle:hover {
+  color: var(--ink);
+}
+.category-toggle svg {
+  transition: transform 0.15s;
+}
+.category-toggle[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+.channel-category .channel-group-heading {
+  margin: 10px 3px 3px;
+}
+.channel-category .channel-list[hidden] {
+  display: none;
+}
+.channel-category .channel-button {
+  min-height: 36px;
+  padding: 7px 9px;
+  border-radius: 7px;
+}
+.channel-category .channel-button.active {
+  background: color-mix(in srgb, var(--a1) 24%, transparent);
+  box-shadow: inset 3px 0 0 var(--a2);
+  color: var(--ink);
+}
+.studio-entry-button {
+  margin-top: 10px;
+}
+.community-local-note {
+  margin: 20px 10px 8px;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.studio-connection {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 13px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  background: #00000012;
+}
+.studio-connection.available > svg {
+  color: #44cda1;
+}
+.studio-connection.unavailable > svg {
+  color: #eea973;
+}
+.studio-connection button {
+  text-align: left;
+  min-width: 0;
+}
+.studio-connection strong,
+.studio-connection small {
+  display: block;
+}
+.studio-connection strong {
+  font-size: 12px;
+  color: var(--ink);
+}
+.studio-connection small {
+  margin-top: 2px;
+  font-size: 10px;
+}
+.server-rail .rail-button {
+  border-radius: 50%;
+  transition:
+    border-radius 0.18s,
+    background 0.18s;
+}
+.server-rail .rail-button:hover,
+.server-rail .rail-button.selected {
+  border-radius: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .category-toggle svg,
+  .server-rail .rail-button {
+    transition: none;
+  }
+}
+
+.avatar > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.profile-photo {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.profile-photo legend {
+  padding: 0 6px;
+  font-size: 13px;
+}
+.profile-photo-row {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.profile-photo-row > img,
+.profile-photo-placeholder {
+  border-radius: 50%;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+}
+.profile-photo-placeholder {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  background: var(--a1);
+  color: white;
+}
+.profile-photo small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.profile-photo p {
+  margin-top: 10px;
+  font-size: 12px;
+}
+.photo-upload-label {
+  display: inline-flex !important;
+  position: relative;
+  overflow: hidden;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--a1);
+  color: white;
+  font-size: 12px;
+  cursor: pointer;
+}
+.photo-upload-label:focus-within {
+  outline: 2px solid var(--a2);
+  outline-offset: 3px;
+}
+.photo-upload-label input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.profile-photo-row button {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}

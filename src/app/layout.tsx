@@ -4,6 +4,8 @@ import "./studio/studio.css";
 import { StudioAuthProvider } from "@/components/studio/studio-auth";
 import { ExperienceProvider } from "@/components/experience-provider";
 import "./experience.css";
+import "./communities.css";
+import { ProfileProvider } from "@/components/profile-provider";
 import { PerformanceProbe } from "@/components/performance-probe";
 
 export const metadata: Metadata = {
@@ -21,7 +23,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="pt-BR">
       <body>
         <ExperienceProvider>
-          <StudioAuthProvider>{children}</StudioAuthProvider>
+          <StudioAuthProvider>
+            <ProfileProvider>{children}</ProfileProvider>
+          </StudioAuthProvider>
           <PerformanceProbe />
         </ExperienceProvider>
       </body>

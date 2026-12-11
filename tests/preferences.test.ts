@@ -130,3 +130,20 @@ test("one audio context is reused, bursts are limited and muting stops active to
     else Reflect.deleteProperty(globalThis, "AudioContext");
   }
 });
+
+test("voice entry sound respects room sounds, focus mode and global mute", () => {
+  const p = initialWorkspace.preferences;
+  assert.equal(
+    allowsSound("voiceJoin", {
+      ...p,
+      sounds: true,
+      soundRooms: true,
+      soundVolume: 50,
+      quiet: false,
+    }),
+    true,
+  );
+  assert.equal(allowsSound("voiceJoin", { ...p, soundRooms: false }), false);
+  assert.equal(allowsSound("voiceJoin", { ...p, quiet: true }), false);
+  assert.equal(allowsSound("voiceJoin", { ...p, sounds: false }), false);
+});

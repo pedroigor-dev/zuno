@@ -41,7 +41,8 @@ import { Mascot } from "./mascot";
 import { MascotGuide } from "./mascot-guide";
 import { Modal } from "./modal";
 import { MessageItem } from "./message-item";
-import { ChannelStart, ServerBanner } from "./welcome-banner";
+import { ChannelStart } from "./welcome-banner";
+import { ChannelCategory, CommunityHeader, StudioConnection } from "./community-navigation";
 import { useWorkspace } from "@/hooks/use-workspace";
 import {
   normalizeChannel,
@@ -89,8 +90,14 @@ export function ZunoApp() {
   const [live, setLive] = useState(false);
   const [membersOpen, setMembersOpen] = useState(true);
   const [voiceChannel, setVoiceChannel] = useState<"lounge" | "focus">("lounge");
+  const [voiceJoinRequest, setVoiceJoinRequest] = useState<number>();
+  const voiceRequestCounter = useRef(0);
+  useEffect(() => {
+    if (view !== "studio") setVoiceJoinRequest(undefined);
+  }, [view]);
   function openVoice(channel: "lounge" | "focus") {
     setVoiceChannel(channel);
+    setVoiceJoinRequest(++voiceRequestCounter.current);
     setView("studio");
     setMobileNav(false);
   }
@@ -410,11 +417,11 @@ export function ZunoApp() {
               .map((item) => (
                 <button
                   key={item.id}
-                  className={`rail-button community-${item.color} ${community.id === item.id && view === "chat" ? "selected" : ""}`}
+                  className={`rail-button community-${item.color} ${community.id === item.id && view !== "explore" ? "selected" : ""}`}
                   onClick={() => selectCommunity(item)}
                   title={item.name}
                   aria-label={item.name}
-                  aria-current={community.id === item.id && view === "chat" ? "page" : undefined}
+                  aria-current={community.id === item.id && view !== "explore" ? "page" : undefined}
                 >
                   {item.id === "orbita" ? <span className="orbit-logo">✳</span> : item.initials}
                 </button>
@@ -445,13 +452,13 @@ export function ZunoApp() {
               className={`channel-sidebar ${mobileNav ? "mobile-open" : ""}`}
               aria-label="Canais da comunidade"
             >
-              <ServerBanner
+              <CommunityHeader
                 community={community}
                 theme={preferences.theme}
                 reduced={
                   reducedMotion || (view === "studio" && preferences.effects !== "full") || !live
                 }
-                onOpen={() => openDialog("members")}
+                onAction={openDialog}
               />
               <div className="sidebar-scroll">
                 <button
@@ -466,18 +473,12 @@ export function ZunoApp() {
                   <span>Zuno Studio</span>
                   <span className="studio-entry-badge">CRIAR</span>
                 </button>
-                <div className="channel-group-heading">
-                  <span>Conversas</span>
-                  <button
-                    className="icon-button small-icon"
-                    aria-label="Criar canal"
-                    title="Criar canal"
-                    onClick={() => openDialog("channel")}
-                  >
-                    <Plus size={16} />
-                  </button>
-                </div>
-                <div className="channel-list">
+                <button className="sidebar-search" onClick={() => openDialog("search")}>
+                  <Search size={15} />
+                  <span>Buscar uma conversa</span>
+                  <kbd>Ctrl K</kbd>
+                </button>
+                <ChannelCategory title="Canais de texto" onAdd={() => openDialog("channel")}>
                   {community.channels.map((item) => (
                     <button
                       key={item.id}
@@ -489,11 +490,8 @@ export function ZunoApp() {
                       <span>{item.name}</span>
                     </button>
                   ))}
-                </div>
-                <div className="channel-group-heading">
-                  <span>Salas de voz</span>
-                </div>
-                <div className="channel-list">
+                </ChannelCategory>
+                <ChannelCategory title="Canais de voz">
                   <button className="channel-button" onClick={() => openVoice("lounge")}>
                     <Volume2 size={18} />
                     <span>Sala de estar</span>
@@ -502,8 +500,12 @@ export function ZunoApp() {
                     <Volume2 size={18} />
                     <span>Foco & companhia</span>
                   </button>
-                </div>
+                </ChannelCategory>
+                <p className="community-local-note">
+                  Conversas locais · voz e colaboração no Studio
+                </p>
               </div>
+              <StudioConnection onOpen={() => setView("studio")} />
               <div className="user-panel">
                 <button
                   className="user-panel-profile"
@@ -557,6 +559,7 @@ export function ZunoApp() {
                 title={community.name}
                 name={preferences.name}
                 voiceChannel={voiceChannel}
+                voiceJoinRequest={voiceJoinRequest}
                 onExit={() => setView("chat")}
               />
             ) : (
@@ -878,7 +881,7 @@ export function ZunoApp() {
                       </span>
                     </button>
                   ))}
-                <h3>Online — {members.filter((m) => !m.role).length + 1}</h3>
+                <h3>Prévia de membros</h3>
                 {members
                   .filter((m) => !m.role)
                   .map((member) => (

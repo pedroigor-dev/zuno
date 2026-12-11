@@ -1,5 +1,13 @@
 "use client";
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useRef,
+  type ReactNode,
+} from "react";
 import { Code2, LogOut, ShieldCheck } from "lucide-react";
 import { API_URL } from "@/lib/studio-client";
 
@@ -16,7 +24,10 @@ const Context = createContext<{
 export function StudioAuthProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<Account | null>(null),
     [error, setError] = useState("");
+  const inFlight = useRef(false);
   const refresh = useCallback(async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     try {
       const response = await fetch(`${API_URL}/auth/me`, {
         credentials: "include",
@@ -27,7 +38,9 @@ export function StudioAuthProvider({ children }: { children: ReactNode }) {
       setAccount(await response.json());
       setError("");
     } catch {
-      setError("Não foi possível conectar ao Studio. Confira se o servidor está disponível.");
+      setError("O Studio está indisponível no momento. Tentaremos reconectar automaticamente.");
+    } finally {
+      inFlight.current = false;
     }
   }, []);
   useEffect(() => {
@@ -36,6 +49,18 @@ export function StudioAuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener("focus", focus);
     return () => window.removeEventListener("focus", focus);
   }, [refresh]);
+  useEffect(() => {
+    if (!error) return;
+    const retry = setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, 10000);
+    const online = () => void refresh();
+    window.addEventListener("online", online);
+    return () => {
+      clearInterval(retry);
+      window.removeEventListener("online", online);
+    };
+  }, [error, refresh]);
   return <Context.Provider value={{ account, refresh, error }}>{children}</Context.Provider>;
 }
 export const useStudioAuth = () => useContext(Context);
@@ -66,7 +91,7 @@ export function StudioAuthGate({ children }: { children: ReactNode }) {
         <ShieldCheck size={30} />
       </div>
       <span className="studio-eyebrow">SUA BANCADA, SUA CONTA</span>
-      <h1>Entre para construir junto.</h1>
+      <h1>{error ? "Vamos reconectar sua bancada." : "Entre para construir junto."}</h1>
       <p>
         Seu quadro, código e tarefas na mesma sala. Use sua conta GitHub para entrar e executar seus
         experimentos.

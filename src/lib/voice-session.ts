@@ -1,3 +1,4 @@
+import { playSound } from "./sounds";
 import type { Socket } from "socket.io-client";
 import type {
   VoiceChannel,
@@ -86,6 +87,11 @@ export class VoiceSession {
         }),
     );
   }
+  async enter(channel: VoiceChannel) {
+    if (this.view.status !== "idle" && this.view.channel === channel) return;
+    if (this.view.status !== "idle") this.leave();
+    await this.join(channel);
+  }
   async join(channel: VoiceChannel) {
     if (this.disposed || this.view.status !== "idle") return;
     if (!this.socket.connected) {
@@ -127,6 +133,7 @@ export class VoiceSession {
       this.self = result.self;
       this.config = result.config;
       this.update({ status: "joined" });
+      playSound("voiceJoin");
       this.onMembers(result.roster);
       if (this.roster) {
         this.update({ members: this.roster.members });

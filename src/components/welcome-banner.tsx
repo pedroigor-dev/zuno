@@ -9,18 +9,21 @@ export function ServerBanner({
   theme,
   reduced,
   onOpen,
+  expanded,
 }: {
   community: Community;
   theme: Theme;
   reduced: boolean;
   onOpen: () => void;
+  expanded?: boolean;
 }) {
   return (
     <button
       className="server-banner"
       data-still={reduced || undefined}
       onClick={onOpen}
-      aria-label={`Sobre ${community.name}`}
+      aria-label={`Menu de ${community.name}`}
+      aria-expanded={expanded}
     >
       <span className="server-banner-art" aria-hidden="true">
         <span className="aura aura-a" />

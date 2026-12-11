@@ -31,12 +31,14 @@ function OpenWorkspace({
   name,
   onExit,
   voiceChannel,
+  voiceJoinRequest,
 }: {
   communityId: string;
   title: string;
   name: string;
   onExit: () => void;
   voiceChannel?: VoiceChannel;
+  voiceJoinRequest?: number;
 }) {
   const { account } = useStudioAuth();
   const [room, setRoom] = useState<RecentRoom>(),
@@ -81,6 +83,7 @@ function OpenWorkspace({
       embeddedName={name}
       onExit={onExit}
       voiceChannel={voiceChannel}
+      voiceJoinRequest={voiceJoinRequest}
     />
   );
 }
@@ -90,6 +93,7 @@ export function EmbeddedStudio(props: {
   name: string;
   onExit: () => void;
   voiceChannel?: VoiceChannel;
+  voiceJoinRequest?: number;
 }) {
   return (
     <section id="main-content" className="embedded-studio" aria-label="Zuno Studio">

@@ -1,6 +1,6 @@
 import { initialWorkspace, type Preferences } from "./model";
 
-export type SoundEvent = "room" | "message" | "success" | "error";
+export type SoundEvent = "room" | "message" | "success" | "error" | "voiceJoin";
 let preferences = initialWorkspace.preferences;
 let context: AudioContext | undefined;
 let lastPlayed = -Infinity;
@@ -11,7 +11,11 @@ export function allowsSound(event: SoundEvent, p: Preferences) {
     p.sounds &&
     !p.quiet &&
     p.soundVolume > 0 &&
-    (event === "room" ? p.soundRooms : event === "message" ? p.soundMessages : p.soundActions)
+    (event === "room" || event === "voiceJoin"
+      ? p.soundRooms
+      : event === "message"
+        ? p.soundMessages
+        : p.soundActions)
   );
 }
 
@@ -54,6 +58,7 @@ export function playSound(event: SoundEvent, preview?: Preferences): boolean {
   if (now - lastPlayed < 0.18) return false;
   lastPlayed = now;
   const notes = {
+    voiceJoin: [440, 659.25],
     room: [523.25, 659.25, 783.99],
     message: [740, 988],
     success: [587.33, 783.99],

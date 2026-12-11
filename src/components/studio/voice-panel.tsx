@@ -16,10 +16,12 @@ import type { VoiceChannel } from "../../../shared/studio";
 export function VoicePanel({
   socket,
   requestedChannel,
+  joinRequest,
   connected,
 }: {
   socket: Socket | null;
   requestedChannel?: VoiceChannel;
+  joinRequest?: number;
   connected: boolean;
 }) {
   const [view, setView] = useState<VoiceView>(emptyVoice);
@@ -42,6 +44,19 @@ export function VoicePanel({
       setExpanded(true);
     }
   }, [requestedChannel]);
+  const handledRequest = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!joinRequest || !connected || !session.current || handledRequest.current === joinRequest)
+      return;
+    const timer = setTimeout(() => {
+      const current = session.current;
+      if (!current) return;
+      handledRequest.current = joinRequest;
+      setExpanded(true);
+      void current.enter(requestedChannel || "lounge");
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [joinRequest, connected, socket, requestedChannel]);
   const active = view.status === "joined",
     pending = view.status === "joining";
   return (

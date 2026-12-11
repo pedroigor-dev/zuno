@@ -45,6 +45,7 @@ const CodeMirror = dynamic(() => import("@uiw/react-codemirror"), {
 type Language = Room["state"]["language"];
 type RoomProps = {
   voiceChannel?: VoiceChannel;
+  voiceJoinRequest?: number;
   roomId: string;
   embeddedToken?: string;
   embeddedName?: string;
@@ -57,7 +58,14 @@ export function StudioRoom(props: RoomProps) {
     </StudioAuthGate>
   );
 }
-function RoomEntry({ roomId, embeddedToken, embeddedName, onExit, voiceChannel }: RoomProps) {
+function RoomEntry({
+  roomId,
+  embeddedToken,
+  embeddedName,
+  onExit,
+  voiceChannel,
+  voiceJoinRequest,
+}: RoomProps) {
   const [token, setToken] = useState(""),
     [name, setName] = useState(""),
     [joined, setJoined] = useState(false),
@@ -129,6 +137,7 @@ function RoomEntry({ roomId, embeddedToken, embeddedName, onExit, voiceChannel }
       token={token}
       name={name}
       voiceChannel={voiceChannel}
+      voiceJoinRequest={voiceJoinRequest}
       embedded={!!embeddedToken}
       onExit={onExit}
     />
@@ -142,12 +151,14 @@ function RoomWorkspace({
   embedded,
   onExit,
   voiceChannel,
+  voiceJoinRequest,
 }: {
   roomId: string;
   token: string;
   name: string;
   embedded: boolean;
   voiceChannel?: VoiceChannel;
+  voiceJoinRequest?: number;
   onExit?: () => void;
 }) {
   const { room, status, error, people, send, socket, clearError } = useStudioRoom(
@@ -359,7 +370,12 @@ function RoomWorkspace({
       ) : (
         <main className="room-layout">
           <section className="workbench">
-            <VoicePanel socket={socket} connected={connected} requestedChannel={voiceChannel} />
+            <VoicePanel
+              socket={socket}
+              connected={connected}
+              requestedChannel={voiceChannel}
+              joinRequest={voiceJoinRequest}
+            />
             <div className="workbench-tabs" role="tablist" aria-label="Bancada">
               {[
                 { id: "board", label: "Quadro", icon: PencilRuler },

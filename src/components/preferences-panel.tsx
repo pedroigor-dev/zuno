@@ -1,4 +1,5 @@
 "use client";
+import { ProfilePhoto } from "./profile-provider";
 import { useState } from "react";
 import {
   Check,
@@ -96,7 +97,10 @@ export function PreferencesPanel({
           <h3>{sections.find((s) => s[0] === section)?.[1]}</h3>
           {section === "profile" && (
             <div className="form-stack">
-              <p className="muted">Como você aparece nas comunidades deste navegador.</p>
+              <p className="muted">
+                Sua foto fica na conta. Nome e status abaixo são preferências deste navegador.
+              </p>
+              <ProfilePhoto />
               <label>
                 Seu nome
                 <input

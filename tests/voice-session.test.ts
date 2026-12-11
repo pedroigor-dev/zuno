@@ -84,3 +84,23 @@ test("unmounting during capture releases late media and detaches socket listener
   assert.equal(f.listeners.size, 0);
   assert.ok(!f.emitted.includes("voice.join"));
 });
+
+test("voice channel clicks are idempotent and switching cancels pending microphone capture", async () => {
+  const captures: ((stream: MediaStream) => void)[] = [];
+  let stopped = 0;
+  const f = fixture(() => new Promise((resolve) => captures.push(resolve)));
+  const first = f.session.enter("lounge");
+  await f.session.enter("lounge");
+  assert.equal(captures.length, 1);
+  const second = f.session.enter("focus");
+  assert.equal(captures.length, 2);
+  f.session.leave();
+  captures.forEach((resolve) =>
+    resolve({ getTracks: () => [{ stop: () => stopped++ }] } as unknown as MediaStream),
+  );
+  await Promise.all([first, second]);
+  assert.equal(stopped, 2);
+  assert.equal(f.view()?.status, "idle");
+  assert.ok(!f.emitted.includes("voice.join"));
+  f.session.dispose();
+});

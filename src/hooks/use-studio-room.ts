@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import type { Operation, OperationResult, Presence, Room } from "../../shared/studio";
+import { playSound } from "@/lib/sounds";
 import { API_URL, rememberRoom } from "@/lib/studio-client";
 export type OperationInput = Operation extends infer O
   ? O extends Operation
@@ -68,6 +69,7 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
             error: "Você está desconectado. Reconecte antes de compartilhar alterações.",
           };
           setError(result.error);
+          playSound("error");
           resolve(result);
           return;
         }
@@ -84,11 +86,13 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
                     "A confirmação demorou. Confira a versão compartilhada antes de tentar novamente.",
                 };
                 setError(failure.error);
+                playSound("error");
                 resolve(failure);
                 return;
               }
               if (result.room) accept(result.room);
               setError(result.ok ? "" : result.error);
+              if (!result.ok) playSound("error");
               resolve(result);
             },
           );

@@ -39,6 +39,7 @@ export function useWorkspace() {
     const next = recipe(current.current);
     current.current = next;
     setWorkspace(next);
+    window.dispatchEvent(new CustomEvent("zuno:preferences", { detail: next.preferences }));
     try {
       localStorage.setItem(KEY, JSON.stringify(next));
       setStorageError(false);

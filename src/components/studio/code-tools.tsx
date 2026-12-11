@@ -1,4 +1,5 @@
 "use client";
+import { playSound } from "@/lib/sounds";
 
 import { useEffect, useRef, useState } from "react";
 
@@ -70,7 +71,9 @@ export function CodeTools({ code, language, roomId, token, connected }: Props) {
       if (!response.ok) throw new Error(data.message || "Não foi possível executar.");
 
       setResult(data);
+      playSound(data.exitCode === 0 ? "success" : "error");
     } catch (e) {
+      playSound("error");
       setError(e instanceof Error ? e.message : "Falha na execução.");
     } finally {
       setBusy(false);

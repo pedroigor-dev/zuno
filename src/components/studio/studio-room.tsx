@@ -4,6 +4,8 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
+import { useExperience } from "@/components/experience-provider";
+import { playSound } from "@/lib/sounds";
 import { oneDark } from "@codemirror/theme-one-dark";
 import {
   ArrowLeft,
@@ -160,6 +162,7 @@ function RoomWorkspace({
     [notice, setNotice] = useState("");
   const chatEnd = useRef<HTMLDivElement>(null);
   const connected = status === "connected";
+  const { appearance, reducedMotion } = useExperience();
   useEffect(() => {
     if (room && !codeDirty) {
       setCode(room.state.code);
@@ -205,6 +208,7 @@ function RoomWorkspace({
     if (result.ok) {
       setCodeDirty(false);
       setNotice("Código compartilhado com a sala.");
+      playSound("success");
     }
   }
   async function saveNotes() {
@@ -214,6 +218,7 @@ function RoomWorkspace({
     if (result.ok) {
       setNotesDirty(false);
       setNotice("Decisões salvas.");
+      playSound("success");
     }
   }
   async function sendChat(e: FormEvent) {
@@ -222,7 +227,10 @@ function RoomWorkspace({
     setChatBusy(true);
     const result = await send({ type: "chat.send", text: chat });
     setChatBusy(false);
-    if (result.ok) setChat("");
+    if (result.ok) {
+      setChat("");
+      playSound("message");
+    }
   }
   async function invite() {
     try {
@@ -230,6 +238,7 @@ function RoomWorkspace({
         `${window.location.origin}/studio/${roomId}#key=${token}`,
       );
       setNotice("Convite copiado. Quem tiver o link poderá editar a sala.");
+      playSound("success");
     } catch {
       setNotice("Não foi possível copiar. Use o endereço completo desta página como convite.");
     }
@@ -247,7 +256,7 @@ function RoomWorkspace({
   const notesConflict = !!room && notesDirty && room.state.notesVersion !== notesBase;
   return (
     <div className={`studio-shell room-shell ${embedded ? "is-embedded" : ""}`}>
-      {!embedded && <AmbientBackground reduced={false} theme="violet" />}
+      {!embedded && <AmbientBackground reduced={reducedMotion} theme="violet" />}
       <header className="studio-top room-top">
         {embedded && (
           <button
@@ -476,7 +485,7 @@ function RoomWorkspace({
                         ? python()
                         : javascript({ typescript: language === "typescript" }),
                     ]}
-                    theme={oneDark}
+                    theme={appearance === "dark" ? oneDark : "light"}
                     height="100%"
                     editable={!codeBusy}
                     basicSetup={{ lineNumbers: true, foldGutter: true, highlightActiveLine: true }}

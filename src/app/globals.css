@@ -932,7 +932,7 @@ kbd {
 .message-body > p {
   font-size: 14.5px;
   line-height: 1.6;
-  color: #ddd3ee;
+  color: var(--adaptive-text, #ddd3ee);
   white-space: pre-wrap;
 }
 .reply-preview {
@@ -1203,7 +1203,7 @@ kbd {
 .storage-warning {
   margin-top: 8px;
   font-size: 12px;
-  color: #ffb4c8;
+  color: var(--adaptive-text, #ffb4c8);
 }
 .explore-content {
   flex: 1;
@@ -1532,7 +1532,7 @@ button.member-row:hover {
     0 0 40px -10px var(--glow);
 }
 .toast > svg {
-  color: #7dffb2;
+  color: var(--adaptive-text, #7dffb2);
 }
 .toast button {
   width: 26px;
@@ -1656,7 +1656,7 @@ button.member-row:hover {
 }
 .form-error {
   font-size: 12.5px;
-  color: #ffb4c8;
+  color: var(--adaptive-text, #ffb4c8);
   padding: 10px 12px;
   border-radius: 12px;
   background: rgba(255, 80, 130, 0.1);
@@ -2050,7 +2050,7 @@ button.member-row:hover {
   inset: 0;
   z-index: 250;
   overflow: hidden;
-  background: #030106;
+  background: var(--adaptive-surface, #030106);
   transition:
     opacity 1s var(--ease),
     transform 1.1s var(--ease),
@@ -2159,7 +2159,7 @@ button.member-row:hover {
   margin-left: 0.22em;
   vertical-align: -0.16em;
   border-radius: 0.24em;
-  background: #120a24;
+  background: var(--adaptive-surface, #120a24);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
     inset 0 0 0 1px rgba(255, 255, 255, 0.08),
@@ -2353,7 +2353,7 @@ button.member-row:hover {
   padding: 14px 14px;
   text-align: left;
   border-radius: 0;
-  background: #05020c;
+  background: var(--adaptive-surface, #05020c);
   border-bottom: 1px solid var(--line);
 }
 .server-banner-art {
@@ -2466,7 +2466,7 @@ button.member-row:hover {
   height: 32px;
 }
 .icon-button.off {
-  color: #ff6b8b;
+  color: var(--adaptive-text, #ff6b8b);
 }
 
 .main-panel {

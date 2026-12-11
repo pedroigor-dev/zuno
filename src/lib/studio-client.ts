@@ -1,3 +1,4 @@
+import { playSound } from "./sounds";
 import type { Room } from "../../shared/studio";
 export const API_URL = process.env.NEXT_PUBLIC_STUDIO_API_URL || "http://localhost:3002";
 export type RecentRoom = { id: string; title: string; challengeId: string; token: string };
@@ -55,5 +56,7 @@ export async function createStudioRoom(title: string, challengeId: string) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.message || "Não foi possível criar a sala.");
   }
-  return response.json() as Promise<{ room: Room; token: string }>;
+  const result = (await response.json()) as { room: Room; token: string };
+  playSound("room");
+  return result;
 }

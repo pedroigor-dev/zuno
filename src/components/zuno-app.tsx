@@ -30,6 +30,9 @@ import {
   Volume2,
   X,
 } from "lucide-react";
+import { PreferencesPanel } from "./preferences-panel";
+import { useExperience } from "./experience-provider";
+import { playSound } from "@/lib/sounds";
 import { EmbeddedStudio } from "./studio/embedded-studio";
 import { AmbientBackground } from "./ambient-background";
 import { Brand, ZGlyph } from "./brand-mark";
@@ -69,6 +72,7 @@ const emojis = ["💜", "✨", "🔥", "🪐", "👏", "🌱"];
 
 export function ZunoApp() {
   const { workspace, update, ready, storageError } = useWorkspace();
+  const { reducedMotion } = useExperience();
   const [communityId, setCommunityId] = useState("orbita");
   const [channelId, setChannelId] = useState("geral");
   const [view, setView] = useState<"chat" | "explore" | "studio">("chat");
@@ -93,8 +97,7 @@ export function ZunoApp() {
   const [highlight, setHighlight] = useState<string>();
   const [live, setLive] = useState(false);
   const [membersOpen, setMembersOpen] = useState(true);
-  const [micMuted, setMicMuted] = useState(false);
-  const [deafened, setDeafened] = useState(false);
+  const micMuted = false;
   const [summon, setSummon] = useState(0);
   const summoned = useCallback(() => setSummon(0), []);
   const reveal = useCallback(() => setLive(true), []);
@@ -128,6 +131,15 @@ export function ZunoApp() {
   }, [toast]);
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
+      if ((event.ctrlKey || event.metaKey) && event.key === ",") {
+        event.preventDefault();
+        setDraftPreferences(workspace.preferences);
+        setFormError("");
+        setDialog("settings");
+        return;
+      }
+      if ((event.target as Element)?.closest?.(".cm-editor, .excalidraw")) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setQuery("");
@@ -136,17 +148,17 @@ export function ZunoApp() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, []);
+  }, [workspace.preferences]);
   useEffect(() => {
     const area = scrollRef.current;
     if (area && scrollToNewest.current) {
       area.scrollTo({
         top: area.scrollHeight,
-        behavior: preferences.reducedMotion ? "instant" : "smooth",
+        behavior: reducedMotion ? "instant" : "smooth",
       });
       scrollToNewest.current = false;
     }
-  }, [messages.length, preferences.reducedMotion]);
+  }, [messages.length, reducedMotion]);
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
   }, [channel.id]);
@@ -223,6 +235,7 @@ export function ZunoApp() {
         },
       }));
     }
+    playSound("message");
     setMessageText("");
     setAttachment(undefined);
     setReply(undefined);
@@ -306,6 +319,7 @@ export function ZunoApp() {
       selectChannel(id);
       setToast("Canal criado. Pode começar a conversa!");
     }
+    playSound("room");
     setDialog(null);
   }
 
@@ -332,21 +346,22 @@ export function ZunoApp() {
     try {
       await navigator.clipboard.writeText(content);
       setToast("Mensagem copiada.");
+      playSound("success");
     } catch {
       setToast("Não foi possível acessar a área de transferência.");
     }
   }
 
   return (
-    <MotionConfig reducedMotion={preferences.reducedMotion ? "always" : "user"}>
+    <MotionConfig reducedMotion={reducedMotion ? "always" : "user"}>
       <div
-        className={`zuno-app theme-${preferences.theme} ${preferences.compact ? "compact" : ""} ${preferences.reducedMotion ? "reduce-motion" : ""} ${live ? "is-live" : ""}`}
+        className={`zuno-app theme-${preferences.theme} ${preferences.compact ? "compact" : ""} ${reducedMotion ? "reduce-motion" : ""} ${live ? "is-live" : ""}`}
       >
-        <AmbientBackground reduced={preferences.reducedMotion} theme={preferences.theme} />
+        <AmbientBackground reduced={reducedMotion} theme={preferences.theme} />
         {ready && (
           <Splash
             theme={preferences.theme}
-            reduced={preferences.reducedMotion}
+            reduced={reducedMotion}
             onDone={reveal}
             onExplore={() => setView("explore")}
           />
@@ -418,7 +433,7 @@ export function ZunoApp() {
               <ServerBanner
                 community={community}
                 theme={preferences.theme}
-                reduced={preferences.reducedMotion}
+                reduced={reducedMotion}
                 onOpen={() => openDialog("members")}
               />
               <div className="sidebar-scroll">
@@ -489,18 +504,25 @@ export function ZunoApp() {
                   aria-label={micMuted ? "Ativar microfone" : "Silenciar microfone"}
                   aria-pressed={micMuted}
                   title={micMuted ? "Ativar microfone" : "Silenciar microfone"}
-                  onClick={() => setMicMuted(!micMuted)}
+                  onClick={() => openDialog("voice")}
                 >
                   {micMuted ? <MicOff size={18} /> : <Mic size={18} />}
                 </button>
                 <button
-                  className={`icon-button small-icon ${deafened ? "off" : ""}`}
-                  aria-label={deafened ? "Ativar áudio" : "Desativar áudio"}
-                  aria-pressed={deafened}
-                  title={deafened ? "Ativar áudio" : "Desativar áudio"}
-                  onClick={() => setDeafened(!deafened)}
+                  className={`icon-button small-icon ${preferences.quiet ? "off" : ""}`}
+                  aria-label={
+                    preferences.quiet ? "Desativar Não perturbar" : "Ativar Não perturbar"
+                  }
+                  aria-pressed={preferences.quiet}
+                  title={preferences.quiet ? "Desativar Não perturbar" : "Ativar Não perturbar"}
+                  onClick={() =>
+                    update((s) => ({
+                      ...s,
+                      preferences: { ...s.preferences, quiet: !s.preferences.quiet },
+                    }))
+                  }
                 >
-                  {deafened ? <HeadphoneOff size={18} /> : <Headphones size={18} />}
+                  {preferences.quiet ? <HeadphoneOff size={18} /> : <Headphones size={18} />}
                 </button>
                 <button
                   className="icon-button small-icon"
@@ -636,7 +658,7 @@ export function ZunoApp() {
                     <div className="composer-area">
                       <MascotGuide
                         active={live && !dialog}
-                        reduced={preferences.reducedMotion}
+                        reduced={reducedMotion}
                         typing={messageText.trim().length > 0}
                         summon={summon}
                         onSummoned={summoned}
@@ -911,7 +933,7 @@ export function ZunoApp() {
               }[dialog]
             }
             onClose={() => setDialog(null)}
-            wide={dialog === "search"}
+            wide={dialog === "search" || dialog === "settings"}
           >
             {(dialog === "space" || dialog === "channel") && (
               <form className="form-stack" onSubmit={createItem}>
@@ -960,108 +982,23 @@ export function ZunoApp() {
               </form>
             )}
             {dialog === "settings" && (
-              <form
-                className="form-stack"
-                onSubmit={(e) => {
-                  e.preventDefault();
+              <PreferencesPanel
+                value={draftPreferences}
+                onChange={setDraftPreferences}
+                error={formError}
+                onSave={() => {
                   const name = draftPreferences.name.trim();
                   if (name.length < 2) {
-                    setFormError("Seu nome precisa de pelo menos 2 caracteres.");
+                    setFormError(
+                      "Seu nome precisa de pelo menos 2 caracteres. Confira Meu perfil.",
+                    );
                     return;
                   }
                   update((s) => ({ ...s, preferences: { ...draftPreferences, name } }));
                   setDialog(null);
-                  setToast("Seu universo ganhou a sua cara.");
+                  setToast("Preferências salvas. O Zuno ficou do seu jeito.");
                 }}
-              >
-                <div className="settings-profile">
-                  <Avatar index={4} size="large" />
-                  <div>
-                    <strong>Esse espaço também é seu.</strong>
-                    <p className="muted">Escolha como você aparece por aqui.</p>
-                  </div>
-                </div>
-                <label>
-                  Seu nome
-                  <input
-                    value={draftPreferences.name}
-                    maxLength={32}
-                    onChange={(e) =>
-                      setDraftPreferences({ ...draftPreferences, name: e.target.value })
-                    }
-                    required
-                  />
-                </label>
-                <label>
-                  O que está fazendo?
-                  <input
-                    value={draftPreferences.status}
-                    maxLength={50}
-                    onChange={(e) =>
-                      setDraftPreferences({ ...draftPreferences, status: e.target.value })
-                    }
-                  />
-                </label>
-                <fieldset className="theme-field">
-                  <legend>Atmosfera</legend>
-                  <div className="theme-options">
-                    {(
-                      [
-                        ["violet", "Órbita violeta"],
-                        ["ocean", "Oceano azul"],
-                        ["sunset", "Pôr do sol"],
-                      ] as const
-                    ).map(([value, label]) => (
-                      <label key={value} className={`theme-choice ${value}`}>
-                        <input
-                          type="radio"
-                          name="theme"
-                          value={value}
-                          checked={draftPreferences.theme === value}
-                          onChange={() =>
-                            setDraftPreferences({ ...draftPreferences, theme: value })
-                          }
-                        />
-                        <span />
-                        {label}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <label className="toggle-label">
-                  <span>
-                    Reduzir movimento<small>Desativa o fundo animado e o parallax.</small>
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={draftPreferences.reducedMotion}
-                    onChange={(e) =>
-                      setDraftPreferences({ ...draftPreferences, reducedMotion: e.target.checked })
-                    }
-                  />
-                </label>
-                <label className="toggle-label">
-                  <span>
-                    Mensagens compactas<small>Mais conversa no mesmo espaço.</small>
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={draftPreferences.compact}
-                    onChange={(e) =>
-                      setDraftPreferences({ ...draftPreferences, compact: e.target.checked })
-                    }
-                  />
-                </label>
-                {formError && (
-                  <p role="alert" className="form-error">
-                    {formError}
-                  </p>
-                )}
-                <button className="button primary" type="submit">
-                  Salvar preferências
-                  <Check size={17} />
-                </button>
-              </form>
+              />
             )}
             {dialog === "search" && (
               <div className="search-dialog">
@@ -1248,7 +1185,7 @@ export function ZunoApp() {
             )}
             {dialog === "about" && (
               <div className="form-stack about-dialog">
-                <Mascot reduced={preferences.reducedMotion} />
+                <Mascot reduced={reducedMotion} />
                 <Brand theme={preferences.theme} />
                 <h3>Seu universo de conexões.</h3>
                 <p>

@@ -1,4 +1,5 @@
 "use client";
+import { useExperience } from "@/components/experience-provider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Excalidraw,
@@ -23,6 +24,7 @@ export default function DrawingCanvas({
   connected,
   roomId,
 }: WhiteboardProps) {
+  const { appearance } = useExperience();
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null),
     [status, setStatus] = useState("Quadro pronto"),
     [expanded, setExpanded] = useState(false),
@@ -251,7 +253,7 @@ export default function DrawingCanvas({
           initialData={initial}
           onChange={onChange}
           langCode="pt-BR"
-          theme="dark"
+          theme={appearance}
           name="Zuno Studio"
           validateEmbeddable={false}
           UIOptions={{

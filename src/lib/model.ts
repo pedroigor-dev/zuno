@@ -26,6 +26,14 @@ export type Preferences = {
   reducedMotion: boolean;
   compact: boolean;
   theme: "violet" | "ocean" | "sunset";
+  appearance: "dark" | "light" | "system";
+  fontSize: number;
+  sounds: boolean;
+  soundVolume: number;
+  soundRooms: boolean;
+  soundMessages: boolean;
+  soundActions: boolean;
+  quiet: boolean;
 };
 export type Workspace = {
   version: 1;
@@ -141,6 +149,14 @@ export const initialWorkspace: Workspace = {
     reducedMotion: false,
     compact: false,
     theme: "violet",
+    appearance: "dark",
+    fontSize: 16,
+    sounds: true,
+    soundVolume: 25,
+    soundRooms: true,
+    soundMessages: true,
+    soundActions: true,
+    quiet: false,
   },
   messages: {
     geral: [
@@ -288,7 +304,26 @@ export function decodeWorkspace(raw: string): Workspace | null {
       !["violet", "ocean", "sunset"].includes(value.preferences.theme)
     )
       return null;
-    return value;
+    const prefs = { ...initialWorkspace.preferences, ...value.preferences };
+    if (!["dark", "light", "system"].includes(prefs.appearance)) prefs.appearance = "dark";
+    prefs.fontSize = Number.isFinite(prefs.fontSize)
+      ? Math.max(14, Math.min(20, prefs.fontSize))
+      : 16;
+    prefs.soundVolume = Number.isFinite(prefs.soundVolume)
+      ? Math.max(0, Math.min(100, prefs.soundVolume))
+      : 25;
+    for (const key of [
+      "sounds",
+      "soundRooms",
+      "soundMessages",
+      "soundActions",
+      "quiet",
+      "compact",
+      "reducedMotion",
+    ] as const) {
+      if (typeof prefs[key] !== "boolean") prefs[key] = initialWorkspace.preferences[key];
+    }
+    return { ...value, preferences: prefs };
   } catch {
     return null;
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useExperience } from "./experience-provider";
 import { useEffect, useRef } from "react";
 import { glTones, type Theme } from "@/lib/z-art";
 
@@ -57,6 +58,8 @@ void main(){
 }`;
 
 export function AmbientBackground({ reduced, theme }: { reduced: boolean; theme: Theme }) {
+  const { reducedMotion } = useExperience();
+  reduced = reduced || reducedMotion;
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;

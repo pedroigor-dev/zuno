@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./studio/studio.css";
 import { StudioAuthProvider } from "@/components/studio/studio-auth";
+import { ExperienceProvider } from "@/components/experience-provider";
+import "./experience.css";
 
 export const metadata: Metadata = {
   title: "Zuno · seu universo de conexões",
@@ -17,7 +19,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="pt-BR">
       <body>
-        <StudioAuthProvider>{children}</StudioAuthProvider>
+        <ExperienceProvider>
+          <StudioAuthProvider>{children}</StudioAuthProvider>
+        </ExperienceProvider>
       </body>
     </html>
   );

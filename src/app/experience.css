@@ -1,3 +1,11 @@
+/* Decorative motion must not continuously repaint the drawing/editor workspace. */
+.server-banner[data-still] .aura {
+  animation: none;
+}
+[data-effects="balanced"] [data-view="studio"] .window.glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
 /* Appearance tokens apply to communities, dialogs and standalone Studio alike. */
 :root {
   --chat-font-size: 16px;

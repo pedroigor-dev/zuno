@@ -365,6 +365,7 @@ export function ZunoApp() {
   return (
     <MotionConfig reducedMotion={reducedMotion ? "always" : "user"}>
       <div
+        data-view={view}
         className={`zuno-app theme-${preferences.theme} ${preferences.compact ? "compact" : ""} ${reducedMotion ? "reduce-motion" : ""} ${live ? "is-live" : ""}`}
       >
         <AmbientBackground

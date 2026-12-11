@@ -16,7 +16,12 @@ export function ServerBanner({
   onOpen: () => void;
 }) {
   return (
-    <button className="server-banner" onClick={onOpen} aria-label={`Sobre ${community.name}`}>
+    <button
+      className="server-banner"
+      data-still={reduced || undefined}
+      onClick={onOpen}
+      aria-label={`Sobre ${community.name}`}
+    >
       <span className="server-banner-art" aria-hidden="true">
         <span className="aura aura-a" />
         <span className="aura aura-b" />

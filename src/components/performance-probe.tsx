@@ -7,6 +7,23 @@ export function PerformanceProbe() {
   const [result, setResult] = useState("Pronto para medir");
   const [busy, setBusy] = useState(false);
   const cleanup = useRef(() => {});
+  const [isolation, setIsolation] = useState("none");
+  const [inventory, setInventory] = useState("");
+  useEffect(() => {
+    if (!enabled) return;
+    const root = document.documentElement;
+    root.dataset.perfIsolation = isolation;
+    const svgs = [...document.querySelectorAll<SVGSVGElement>("svg")].filter((s) =>
+      s.querySelector("animate"),
+    );
+    const paused =
+      isolation === "svg" || isolation === "blank" ? svgs.filter((s) => !s.animationsPaused()) : [];
+    paused.forEach((s) => s.pauseAnimations());
+    return () => {
+      delete root.dataset.perfIsolation;
+      paused.forEach((s) => s.unpauseAnimations());
+    };
+  }, [enabled, isolation]);
   useEffect(() => {
     setEnabled(new URLSearchParams(location.search).get("perf") === "1");
     return () => cleanup.current();
@@ -14,6 +31,9 @@ export function PerformanceProbe() {
   function measure() {
     cleanup.current();
     setBusy(true);
+    setInventory(
+      `CSS/Web animations: ${document.getAnimations().filter((a) => a.playState === "running").length}; SVG animate: ${document.querySelectorAll("svg animate").length}; canvases: ${[...document.querySelectorAll("canvas")].map((c) => `${c.width}×${c.height}`).join(", ")}`,
+    );
     setResult("Medindo 15 segundos… mantenha esta aba visível.");
     const frames: number[] = [];
     let last = 0,
@@ -87,6 +107,28 @@ export function PerformanceProbe() {
         font: "12px system-ui",
       }}
     >
+      <style>{`
+        [data-perf-isolation="svg"] .z-glyph g { filter: none !important; }
+        [data-perf-isolation="css"] *, [data-perf-isolation="css"] *::before, [data-perf-isolation="css"] *::after { animation-play-state: paused !important; }
+        [data-perf-isolation="blur"] *, [data-perf-isolation="blur"] *::before, [data-perf-isolation="blur"] *::after { filter: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+        [data-perf-isolation="blank"] .zuno-app { visibility: hidden !important; }
+      `}</style>
+      <label>
+        Isolar custo (diagnóstico)
+        <select
+          aria-label="Isolar custo"
+          value={isolation}
+          disabled={busy}
+          onChange={(e) => setIsolation(e.target.value)}
+        >
+          <option value="none">Visual normal</option>
+          <option value="svg">Sem filtros/animações SVG da marca</option>
+          <option value="css">Pausar animações CSS</option>
+          <option value="blur">Sem blur e filtros CSS</option>
+          <option value="blank">Controle: ocultar interface</option>
+        </select>
+      </label>
+      <p>{inventory}</p>
       <button
         onClick={measure}
         disabled={busy}

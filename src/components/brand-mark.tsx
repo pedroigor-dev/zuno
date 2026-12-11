@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { useExperience } from "./experience-provider";
 import { Z_MARK, palettes, type Theme } from "@/lib/z-art";
 
 export function ZGlyph({
@@ -12,6 +13,8 @@ export function ZGlyph({
   size?: number;
   haze?: boolean;
 }) {
+  const { reducedMotion, effects } = useExperience();
+  const animate = haze && !reducedMotion && effects === "full";
   const id = useId().replace(/:/g, "");
   const c = palettes[theme];
   const stroke = (color: string, width: number, dx = 0, dy = 0) => (
@@ -44,7 +47,7 @@ export function ZGlyph({
             seed="4"
             result="n"
           >
-            {haze && (
+            {animate && (
               <animate
                 attributeName="baseFrequency"
                 dur="6s"

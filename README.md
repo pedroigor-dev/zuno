@@ -107,7 +107,7 @@ docs/screenshots/              Capturas reais da aplicação
 
 O Studio preserva a identidade do Zuno: vidro escuro, brilho violeta, tipografia local, nebulosa WebGL e o mascote. A rota `/` mantém o protótipo anterior de comunidades e dá acesso ao Studio pela navegação.
 
-**As comunidades da rota inicial continuam locais e demonstrativas.** Elas não usam a API das salas do Studio. Voz, vídeo, cargos e moderação de comunidades ainda não estão implementados. As salas do Studio já exigem autenticação. A documentação da primeira versão foi preservada em [Protótipo de comunidades](docs/community-prototype.md).
+**As comunidades da rota inicial continuam locais e demonstrativas.** Elas não usam a API das salas do Studio. Vídeo, cargos e moderação de comunidades ainda não estão implementados. Os atalhos de voz abrem a bancada do Studio; a chamada é limitada às pessoas com o mesmo convite e canal. As salas do Studio já exigem autenticação. A documentação da primeira versão foi preservada em [Protótipo de comunidades](docs/community-prototype.md).
 
 <details>
   <summary>Studio no celular</summary>
@@ -156,3 +156,16 @@ No Docker local, use **Entrar no ambiente local**. Para o serviço público, o b
 O console mostra a cota: **10 execuções por minuto, 50 por dia por conta** (renovação UTC, horário exibido no seu fuso). Há uma execução simultânea por usuário/sala e duas globais. Os limites persistem no banco após reinícios.
 
 A configuração de domínio, GitHub OAuth, TLS, banco e worker gVisor está no [roteiro de publicação do backend](https://github.com/pedroigor-dev/zuno-backend/blob/main/deploy/README.md). O login real com GitHub exige cadastrar o OAuth App; o modo local serve para desenvolvimento.
+
+## Conversar por voz
+
+Na comunidade, clique em **Sala de estar** ou **Foco & companhia**. No Studio, escolha o canal e clique em **Entrar na voz**, autorizando o microfone. Envie o convite da bancada para os demais participantes e usem o mesmo canal. A chamada continua ao alternar entre desenho, código, tarefas e decisões.
+
+- Até **6 participantes por canal**, com áudio WebRTC, indicador de fala, silenciar microfone, silenciar escuta e microfone, volume e saída.
+- Sair do Studio, perder a conexão ou encerrar a sessão desliga a captura. Reconectar a página não abre o microfone automaticamente.
+- O Zuno não grava áudio. Efeitos sonoros e “Não perturbar” são independentes do volume da chamada.
+- Sessões duram até uma hora; depois, entre novamente. A implementação usa malha entre participantes e uma instância da API.
+
+**Para publicar:** HTTPS e TURN autenticado são obrigatórios. O modo público recusa chamadas sem configuração e usa relay para evitar expor endereços diretos entre participantes. Veja [configuração da voz](https://github.com/pedroigor-dev/zuno-backend/blob/main/docs/voice.md). Nenhum servidor TURN foi provisionado por este código.
+
+Em desenvolvimento, `/dev/voice-check` testa dois clientes WebRTC reais com áudio sintético (sem microfone): transporte bidirecional, mute, deafen, saída, reentrada e desconexão. A rota responde 404 em produção. Os testes unitários cobrem permissão negada e cancelamento/desmontagem enquanto o acesso ao microfone está pendente. O teste local não substitui validar dispositivos e redes diferentes com TURN antes do lançamento.

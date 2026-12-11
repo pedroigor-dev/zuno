@@ -16,7 +16,6 @@ import {
   Menu,
   MessageCircle,
   Mic,
-  MicOff,
   Palette,
   Plus,
   Reply,
@@ -53,15 +52,7 @@ import {
 } from "@/lib/model";
 
 type Dialog =
-  | "space"
-  | "channel"
-  | "settings"
-  | "search"
-  | "notifications"
-  | "voice"
-  | "members"
-  | "about"
-  | null;
+  "space" | "channel" | "settings" | "search" | "notifications" | "members" | "about" | null;
 const members = [
   { name: "Luna Martins", status: "Criando novos mundos", avatar: 0, role: "MOD" },
   { name: "Rafa Costa", status: "No modo criativo", avatar: 1 },
@@ -97,7 +88,12 @@ export function ZunoApp() {
   const [highlight, setHighlight] = useState<string>();
   const [live, setLive] = useState(false);
   const [membersOpen, setMembersOpen] = useState(true);
-  const micMuted = false;
+  const [voiceChannel, setVoiceChannel] = useState<"lounge" | "focus">("lounge");
+  function openVoice(channel: "lounge" | "focus") {
+    setVoiceChannel(channel);
+    setView("studio");
+    setMobileNav(false);
+  }
   const [summon, setSummon] = useState(0);
   const summoned = useCallback(() => setSummon(0), []);
   const reveal = useCallback(() => setLive(true), []);
@@ -477,11 +473,11 @@ export function ZunoApp() {
                   <span>Salas de voz</span>
                 </div>
                 <div className="channel-list">
-                  <button className="channel-button" onClick={() => openDialog("voice")}>
+                  <button className="channel-button" onClick={() => openVoice("lounge")}>
                     <Volume2 size={18} />
                     <span>Sala de estar</span>
                   </button>
-                  <button className="channel-button" onClick={() => openDialog("voice")}>
+                  <button className="channel-button" onClick={() => openVoice("focus")}>
                     <Volume2 size={18} />
                     <span>Foco & companhia</span>
                   </button>
@@ -500,13 +496,12 @@ export function ZunoApp() {
                   </span>
                 </button>
                 <button
-                  className={`icon-button small-icon ${micMuted ? "off" : ""}`}
-                  aria-label={micMuted ? "Ativar microfone" : "Silenciar microfone"}
-                  aria-pressed={micMuted}
-                  title={micMuted ? "Ativar microfone" : "Silenciar microfone"}
-                  onClick={() => openDialog("voice")}
+                  className="icon-button small-icon"
+                  aria-label="Abrir voz no Studio"
+                  title="Abrir voz no Studio"
+                  onClick={() => openVoice("lounge")}
                 >
-                  {micMuted ? <MicOff size={18} /> : <Mic size={18} />}
+                  <Mic size={18} />
                 </button>
                 <button
                   className={`icon-button small-icon ${preferences.quiet ? "off" : ""}`}
@@ -540,6 +535,7 @@ export function ZunoApp() {
                 communityId={community.id}
                 title={community.name}
                 name={preferences.name}
+                voiceChannel={voiceChannel}
                 onExit={() => setView("chat")}
               />
             ) : (
@@ -927,7 +923,6 @@ export function ZunoApp() {
                 settings: "Do seu jeito",
                 search: "Encontre no seu universo",
                 notifications: "Suas novidades",
-                voice: "Uma sala para estar junto",
                 members: community.name,
                 about: "Bem-vindo ao Zuno",
               }[dialog]
@@ -1123,37 +1118,7 @@ export function ZunoApp() {
                 </button>
               </div>
             )}
-            {dialog === "voice" && (
-              <div className="voice-preview">
-                <div className="voice-preview-orb">
-                  <Headphones size={40} />
-                </div>
-                <h3>A conversa também vai ganhar voz.</h3>
-                <p>
-                  Esta primeira versão apresenta o visual das salas. Chamadas de áudio, microfone e
-                  conexão com outras pessoas ainda não estão disponíveis.
-                </p>
-                <div className="voice-preview-members">
-                  <Avatar index={0} />
-                  <Avatar index={1} />
-                  <Avatar index={3} />
-                </div>
-                <div className="voice-controls">
-                  <span>
-                    <MicOff size={20} />
-                  </span>
-                  <span>
-                    <Headphones size={20} />
-                  </span>
-                </div>
-                <span className="form-note">
-                  Prévia visual · nenhum microfone está sendo capturado
-                </span>
-                <button className="button primary" onClick={() => setDialog(null)}>
-                  Continuar no chat
-                </button>
-              </div>
-            )}
+
             {dialog === "members" && (
               <div className="form-stack">
                 <p className="muted">{community.description}</p>

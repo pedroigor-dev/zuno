@@ -33,6 +33,8 @@ import { participantName, recentRooms } from "@/lib/studio-client";
 import { Whiteboard } from "./advanced-whiteboard";
 import { TaskBoard } from "./task-board";
 import { StudioAuthGate, StudioAccount } from "./studio-auth";
+import { VoicePanel } from "./voice-panel";
+import type { VoiceChannel } from "../../../shared/studio";
 import { CodeTools } from "./code-tools";
 import { challenges, type Room } from "../../../shared/studio";
 
@@ -42,6 +44,7 @@ const CodeMirror = dynamic(() => import("@uiw/react-codemirror"), {
 });
 type Language = Room["state"]["language"];
 type RoomProps = {
+  voiceChannel?: VoiceChannel;
   roomId: string;
   embeddedToken?: string;
   embeddedName?: string;
@@ -54,7 +57,7 @@ export function StudioRoom(props: RoomProps) {
     </StudioAuthGate>
   );
 }
-function RoomEntry({ roomId, embeddedToken, embeddedName, onExit }: RoomProps) {
+function RoomEntry({ roomId, embeddedToken, embeddedName, onExit, voiceChannel }: RoomProps) {
   const [token, setToken] = useState(""),
     [name, setName] = useState(""),
     [joined, setJoined] = useState(false),
@@ -125,6 +128,7 @@ function RoomEntry({ roomId, embeddedToken, embeddedName, onExit }: RoomProps) {
       roomId={roomId}
       token={token}
       name={name}
+      voiceChannel={voiceChannel}
       embedded={!!embeddedToken}
       onExit={onExit}
     />
@@ -137,14 +141,20 @@ function RoomWorkspace({
   name,
   embedded,
   onExit,
+  voiceChannel,
 }: {
   roomId: string;
   token: string;
   name: string;
   embedded: boolean;
+  voiceChannel?: VoiceChannel;
   onExit?: () => void;
 }) {
-  const { room, status, error, people, send, clearError } = useStudioRoom(roomId, token, name);
+  const { room, status, error, people, send, socket, clearError } = useStudioRoom(
+    roomId,
+    token,
+    name,
+  );
   const [tab, setTab] = useState<"board" | "code" | "decisions" | "tasks">("board"),
     [side, setSide] = useState<"challenge" | "chat">("challenge"),
     [showSide, setShowSide] = useState(false);
@@ -349,6 +359,7 @@ function RoomWorkspace({
       ) : (
         <main className="room-layout">
           <section className="workbench">
+            <VoicePanel socket={socket} connected={connected} requestedChannel={voiceChannel} />
             <div className="workbench-tabs" role="tablist" aria-label="Bancada">
               {[
                 { id: "board", label: "Quadro", icon: PencilRuler },

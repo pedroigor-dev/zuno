@@ -17,6 +17,7 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
   const [error, setError] = useState("");
   const [people, setPeople] = useState<Presence[]>([]);
   const ref = useRef<Socket | undefined>(undefined);
+  const [socket, setSocket] = useState<Socket | null>(null);
   const accept = useCallback(
     (next: Room) =>
       setRoom((current) => (!current || next.revision >= current.revision ? next : current)),
@@ -33,6 +34,7 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
       reconnectionDelayMax: 5000,
     });
     ref.current = socket;
+    setSocket(socket);
     socket.on("connect", () => {
       setStatus("connected");
       setError("");
@@ -99,5 +101,5 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
       }),
     [accept],
   );
-  return { room, status, error, people, send, clearError: () => setError("") };
+  return { room, status, error, people, send, socket, clearError: () => setError("") };
 }

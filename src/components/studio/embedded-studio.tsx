@@ -1,4 +1,5 @@
 "use client";
+import type { VoiceChannel } from "../../../shared/studio";
 import { useEffect, useState } from "react";
 import { createStudioRoom, recentRooms, rememberRoom, type RecentRoom } from "@/lib/studio-client";
 import { StudioRoom } from "./studio-room";
@@ -29,11 +30,13 @@ function OpenWorkspace({
   title,
   name,
   onExit,
+  voiceChannel,
 }: {
   communityId: string;
   title: string;
   name: string;
   onExit: () => void;
+  voiceChannel?: VoiceChannel;
 }) {
   const { account } = useStudioAuth();
   const [room, setRoom] = useState<RecentRoom>(),
@@ -77,6 +80,7 @@ function OpenWorkspace({
       embeddedToken={room.token}
       embeddedName={name}
       onExit={onExit}
+      voiceChannel={voiceChannel}
     />
   );
 }
@@ -85,6 +89,7 @@ export function EmbeddedStudio(props: {
   title: string;
   name: string;
   onExit: () => void;
+  voiceChannel?: VoiceChannel;
 }) {
   return (
     <section id="main-content" className="embedded-studio" aria-label="Zuno Studio">

@@ -15,13 +15,21 @@ export function useWorkspace() {
     try {
       const raw = localStorage.getItem(KEY);
       const saved = raw ? decodeWorkspace(raw) : null;
-      if (saved) { current.current = saved; setWorkspace(saved); }
-    } catch { setStorageError(true); }
+      if (saved) {
+        current.current = saved;
+        setWorkspace(saved);
+      }
+    } catch {
+      setStorageError(true);
+    }
     setReady(true);
     const sync = (event: StorageEvent) => {
       if (event.key !== KEY || !event.newValue) return;
       const next = decodeWorkspace(event.newValue);
-      if (next) { current.current = next; setWorkspace(next); }
+      if (next) {
+        current.current = next;
+        setWorkspace(next);
+      }
     };
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
@@ -31,8 +39,12 @@ export function useWorkspace() {
     const next = recipe(current.current);
     current.current = next;
     setWorkspace(next);
-    try { localStorage.setItem(KEY, JSON.stringify(next)); setStorageError(false); }
-    catch { setStorageError(true); }
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next));
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
   }, []);
 
   return { workspace, update, ready, storageError };

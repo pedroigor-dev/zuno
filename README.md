@@ -21,7 +21,7 @@ Este repositório contém o **frontend**. A API está no repositório separado [
 
 | Recurso                    | Comportamento nesta versão                                                                                               |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Salas por convite          | Criar uma bancada, copiar o link e entrar com um nome                                                                    |
+| Salas por convite          | Conta autenticada, criação de bancada e convite para edição compartilhada                                                |
 | Quadro colaborativo        | Excalidraw: formas, setas curvas e ortogonais, pontos, texto, imagens, grupos, camadas, zoom, atalhos e desfazer/refazer |
 | Compartilhamento do quadro | Sincronização por elemento após o gesto; importação de cenas e exportação PNG/SVG/Excalidraw                             |
 | Código                     | Editor TypeScript, JavaScript e Python; compartilhamento explícito e download                                            |
@@ -30,7 +30,7 @@ Este repositório contém o **frontend**. A API está no repositório separado [
 | Conflitos                  | Código e decisões preservam o rascunho quando outra pessoa salva antes                                                   |
 | Conversa e presença        | Mensagens e participantes conectados atualizados em tempo real                                                           |
 | Desafios                   | Encurtador de URLs, two sum, rate limiter e uma bancada livre                                                            |
-| Decisões e checklist       | Anotações compartilhadas e progresso marcado pelo próprio grupo                                                          |
+| Decisões e checklist       | Anotações e Kanban com cartões, descrição, arrastar e status sincronizados                                               |
 | Histórico local            | Os últimos convites ficam neste navegador para facilitar o retorno                                                       |
 
 **Há execução de código, mas não correção automática de desafios.** O programa roda com limite de tempo e recursos, sem rede ou pacotes externos. O checklist não certifica que uma solução está correta. A saída é privada ao participante que executou; o código é compartilhado somente pelo botão correspondente.
@@ -107,7 +107,7 @@ docs/screenshots/              Capturas reais da aplicação
 
 O Studio preserva a identidade do Zuno: vidro escuro, brilho violeta, tipografia local, nebulosa WebGL e o mascote. A rota `/` mantém o protótipo anterior de comunidades e dá acesso ao Studio pela navegação.
 
-**As comunidades da rota inicial continuam locais e demonstrativas.** Elas não usam a API das salas do Studio. Voz, vídeo, contas, cargos e moderação ainda não estão implementados. A documentação da primeira versão foi preservada em [Protótipo de comunidades](docs/community-prototype.md).
+**As comunidades da rota inicial continuam locais e demonstrativas.** Elas não usam a API das salas do Studio. Voz, vídeo, cargos e moderação de comunidades ainda não estão implementados. As salas do Studio já exigem autenticação. A documentação da primeira versão foi preservada em [Protótipo de comunidades](docs/community-prototype.md).
 
 <details>
   <summary>Studio no celular</summary>
@@ -137,8 +137,22 @@ A verificação manual no navegador incluiu criação e entrada na sala, duas se
 - Execução local controlada: até 7 segundos, 192 MB, 0,5 CPU e 64 KiB de saída. TypeScript usa remoção nativa de tipos do Node, sem typecheck. Docker não é isolamento absoluto para uma plataforma pública: o executor deve ficar em máquina dedicada com proteções adicionais antes desse uso.
 - A imagem do código limita a exportação a 200 linhas e 20 mil caracteres. O download do arquivo de código não tem esse limite de linhas.
 
-O próximo passo é validar o uso com pequenos grupos e adicionar autenticação, papéis e quotas persistentes antes de abrir o executor ao público.
+Antes de abrir o executor ao público, configure o GitHub OAuth e a infraestrutura dedicada descrita no roteiro do backend. Autenticação e cotas persistentes já estão implementadas; papéis e rotação de convites ainda são trabalho futuro.
 
 ## Referências e escolhas
 
 O quadro usa o [SDK aberto do Excalidraw](https://docs.excalidraw.com/docs/@excalidraw/excalidraw/integration), em vez de reproduzir seu motor de geometria. A organização espacial de notas e conexões segue a ideia de [Canvas do Obsidian](https://help.obsidian.md/plugins/canvas), sem implementar vault, backlinks ou plugins do Obsidian. A exportação de código foi inspirada no [Carbon](https://carbon.now.sh/), com renderização local própria usando html-to-image. Os controles do executor seguem a documentação de [Docker run](https://docs.docker.com/engine/containers/run/).
+
+## Studio dentro da comunidade
+
+O botão **Zuno Studio** abre quadro, código, decisões e tarefas na própria interface. A bancada é criada no primeiro acesso autenticado e retomada nos acessos seguintes nesse navegador/conta/comunidade. A associação à comunidade é local; para colaborar com outra pessoa, use **Convidar**. `/studio` permanece como catálogo opcional, sem interromper esse acesso direto.
+
+O Kanban tem **A fazer**, **Em andamento** e **Concluído**, criação/edição de cartões, descrição, arrastar entre colunas e seletor acessível por teclado/toque. Mudanças têm confirmação e controle de versão; cartões antigos do checklist são preservados. Abra a aba **Tarefas** para a visão ampliada.
+
+## Conta e execução
+
+No Docker local, use **Entrar no ambiente local**. Para o serviço público, o backend usa **GitHub OAuth com PKCE** e cookie HttpOnly/Secure; nenhuma senha ou token GitHub é guardado no frontend. Sessão e convite são exigidos no HTTP e no WebSocket.
+
+O console mostra a cota: **10 execuções por minuto, 50 por dia por conta** (renovação UTC, horário exibido no seu fuso). Há uma execução simultânea por usuário/sala e duas globais. Os limites persistem no banco após reinícios.
+
+A configuração de domínio, GitHub OAuth, TLS, banco e worker gVisor está no [roteiro de publicação do backend](https://github.com/pedroigor-dev/zuno-backend/blob/main/deploy/README.md). O login real com GitHub exige cadastrar o OAuth App; o modo local serve para desenvolvimento.

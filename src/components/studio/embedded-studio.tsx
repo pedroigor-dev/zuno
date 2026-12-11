@@ -1,0 +1,83 @@
+"use client";
+import { useEffect, useState } from "react";
+import { createStudioRoom, recentRooms, rememberRoom, type RecentRoom } from "@/lib/studio-client";
+import { StudioRoom } from "./studio-room";
+import { StudioAuthGate, useStudioAuth } from "./studio-auth";
+
+const pending = new Map<string, Promise<RecentRoom>>();
+function openRoom(key: string, title: string) {
+  if (pending.has(key)) return pending.get(key)!;
+  const promise = (async () => {
+    let id: string | null = null;
+    try {
+      id = localStorage.getItem(key);
+    } catch {}
+    const found = recentRooms().find((r) => r.id === id);
+    if (found) return found;
+    const result = await createStudioRoom(`${title} · Studio`.slice(0, 70), "free");
+    rememberRoom(result.room, result.token);
+    try {
+      localStorage.setItem(key, result.room.id);
+    } catch {}
+    return { ...result.room, token: result.token };
+  })().finally(() => pending.delete(key));
+  pending.set(key, promise);
+  return promise;
+}
+function OpenWorkspace({
+  communityId,
+  title,
+  name,
+}: {
+  communityId: string;
+  title: string;
+  name: string;
+}) {
+  const { account } = useStudioAuth();
+  const [room, setRoom] = useState<RecentRoom>(),
+    [error, setError] = useState(""),
+    [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    setError("");
+    setRoom(undefined);
+    void openRoom(`zuno.studio.community.${account!.user!.id}.${communityId}`, title)
+      .then((r) => {
+        if (alive) setRoom(r);
+      })
+      .catch((e) => {
+        if (alive) setError(e.message);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [communityId, title, account?.user?.id, retry]);
+  if (error)
+    return (
+      <div className="studio-auth-gate">
+        <h2>Não conseguimos abrir a bancada.</h2>
+        <p role="alert">{error}</p>
+        <button className="studio-primary" onClick={() => setRetry((n) => n + 1)}>
+          Tentar novamente
+        </button>
+      </div>
+    );
+  if (!room)
+    return (
+      <div className="studio-loading" role="status">
+        Abrindo o Studio da comunidade…
+      </div>
+    );
+  return (
+    <StudioRoom key={room.id} roomId={room.id} embeddedToken={room.token} embeddedName={name} />
+  );
+}
+export function EmbeddedStudio(props: { communityId: string; title: string; name: string }) {
+  return (
+    <section className="embedded-studio" aria-label="Zuno Studio">
+      <StudioAuthGate>
+        <OpenWorkspace {...props} />
+      </StudioAuthGate>
+    </section>
+  );
+}

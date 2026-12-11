@@ -46,6 +46,7 @@ export function participantName() {
 export async function createStudioRoom(title: string, challengeId: string) {
   const response = await fetch(`${API_URL}/rooms`, {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ title, challengeId }),
     signal: AbortSignal.timeout(10000),

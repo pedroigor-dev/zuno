@@ -30,6 +30,7 @@ import {
   Volume2,
   X,
 } from "lucide-react";
+import { EmbeddedStudio } from "./studio/embedded-studio";
 import { AmbientBackground } from "./ambient-background";
 import { Brand, ZGlyph } from "./brand-mark";
 import { Splash } from "./splash";
@@ -70,7 +71,10 @@ export function ZunoApp() {
   const { workspace, update, ready, storageError } = useWorkspace();
   const [communityId, setCommunityId] = useState("orbita");
   const [channelId, setChannelId] = useState("geral");
-  const [view, setView] = useState<"chat" | "explore">("chat");
+  const [view, setView] = useState<"chat" | "explore" | "studio">("chat");
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("studio") === "open") setView("studio");
+  }, []);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [toast, setToast] = useState("");
@@ -418,22 +422,18 @@ export function ZunoApp() {
                 onOpen={() => openDialog("members")}
               />
               <div className="sidebar-scroll">
-                <a
-                  href="/studio"
-                  className="channel-button studio-entry"
-                  style={{
-                    textDecoration: "none",
-                    display: "flex",
-                    gap: 10,
-                    alignItems: "center",
-                    margin: "12px 8px",
-                    color: "#d2afff",
+                <button
+                  className={`studio-entry-button ${view === "studio" ? "active" : ""}`}
+                  onClick={() => {
+                    setView("studio");
+                    setMobileNav(false);
                   }}
+                  aria-pressed={view === "studio"}
                 >
                   <PencilRuler size={18} />
                   <span>Zuno Studio</span>
-                  <ArrowUpRight size={14} />
-                </a>
+                  <span className="studio-entry-badge">CRIAR</span>
+                </button>
                 <div className="channel-group-heading">
                   <span>Conversas</span>
                   <button
@@ -513,304 +513,312 @@ export function ZunoApp() {
               </div>
             </aside>
 
-            <main
-              id="main-content"
-              className={`main-panel ${view === "explore" ? "explore-panel" : ""}`}
-            >
-              <div className="channel-header">
-                <button
-                  className="mobile-menu icon-button"
-                  onClick={() => setMobileNav(!mobileNav)}
-                  aria-label="Abrir comunidades"
-                  aria-expanded={mobileNav}
-                >
-                  <Menu size={20} />
-                </button>
-                {view === "chat" ? (
-                  <div className="channel-header-name">
-                    <Hash size={22} className="header-hash" />
-                    <h1>{channel.name}</h1>
-                    <span className="header-divider" />
-                    <p>{channel.description}</p>
-                  </div>
-                ) : (
-                  <div className="channel-header-name">
-                    <Compass size={22} className="header-hash" />
-                    <h1>Descobrir</h1>
-                  </div>
-                )}
-                <div className="channel-header-actions">
+            {view === "studio" ? (
+              <EmbeddedStudio
+                communityId={community.id}
+                title={community.name}
+                name={preferences.name}
+              />
+            ) : (
+              <main
+                id="main-content"
+                className={`main-panel ${view === "explore" ? "explore-panel" : ""}`}
+              >
+                <div className="channel-header">
                   <button
-                    className="icon-button notification"
-                    title="Notificações"
-                    aria-label="Notificações"
-                    onClick={() => openDialog("notifications")}
+                    className="mobile-menu icon-button"
+                    onClick={() => setMobileNav(!mobileNav)}
+                    aria-label="Abrir comunidades"
+                    aria-expanded={mobileNav}
                   >
-                    <Bell size={20} />
-                    {unread && <i />}
+                    <Menu size={20} />
                   </button>
-                  {view === "chat" && (
-                    <button
-                      className={`icon-button members-toggle ${membersOpen ? "active" : ""}`}
-                      title={membersOpen ? "Ocultar membros" : "Mostrar membros"}
-                      aria-label={membersOpen ? "Ocultar membros" : "Mostrar membros"}
-                      aria-pressed={membersOpen}
-                      onClick={() => setMembersOpen(!membersOpen)}
-                    >
-                      <Users size={20} />
-                    </button>
+                  {view === "chat" ? (
+                    <div className="channel-header-name">
+                      <Hash size={22} className="header-hash" />
+                      <h1>{channel.name}</h1>
+                      <span className="header-divider" />
+                      <p>{channel.description}</p>
+                    </div>
+                  ) : (
+                    <div className="channel-header-name">
+                      <Compass size={22} className="header-hash" />
+                      <h1>Descobrir</h1>
+                    </div>
                   )}
-                  <button
-                    className="header-search"
-                    aria-label="Buscar canais e mensagens"
-                    onClick={() => openDialog("search")}
-                  >
-                    <span>Buscar {view === "chat" ? community.name : "no Zuno"}</span>
-                    <Search size={15} />
-                  </button>
-                </div>
-              </div>
-              {view === "chat" ? (
-                <>
-                  <div className="conversation-scroll" ref={scrollRef}>
-                    <ChannelStart channel={channel} theme={preferences.theme} />
-                    <div className="date-divider">
-                      <span />
-                      Hoje
-                      <span />
-                    </div>
-                    <div className="messages" aria-label="Mensagens do canal">
-                      {messages.length === 0 && (
-                        <div className="empty-conversation">
-                          <MessageCircle size={30} />
-                          <h2>O começo de uma boa conversa.</h2>
-                          <p>Esse canal ainda está quietinho. Que tal dar um oi?</p>
-                        </div>
-                      )}
-                      <AnimatePresence initial={false}>
-                        {messages.map((message) => (
-                          <MessageItem
-                            key={message.id}
-                            message={message}
-                            highlighted={highlight === message.id}
-                            onReact={reactTo}
-                            onCopy={copyMessage}
-                            onReply={(item) => {
-                              setReply(item.author + ": " + item.content.slice(0, 140));
-                              inputRef.current?.focus();
-                            }}
-                            onEdit={(item) => {
-                              setEditing(item.id);
-                              setMessageText(item.content);
-                              inputRef.current?.focus();
-                            }}
-                            onDelete={(id) => {
-                              update((state) => ({
-                                ...state,
-                                messages: {
-                                  ...state.messages,
-                                  [channel.id]: (state.messages[channel.id] ?? []).filter(
-                                    (item) => item.id !== id,
-                                  ),
-                                },
-                              }));
-                              if (editing === id) {
-                                setEditing(undefined);
-                                setMessageText("");
-                              }
-                              setToast("Mensagem excluída.");
-                            }}
-                          />
-                        ))}
-                      </AnimatePresence>
-                    </div>
-                  </div>
-                  <div className="composer-area">
-                    <MascotGuide
-                      active={live && !dialog}
-                      reduced={preferences.reducedMotion}
-                      typing={messageText.trim().length > 0}
-                      summon={summon}
-                      onSummoned={summoned}
-                      onAction={(action) => {
-                        if (action === "explore") setView("explore");
-                        else openDialog(action);
-                      }}
-                    />
-                    {(reply || editing) && (
-                      <div className="composer-context">
-                        <Reply size={14} />
-                        <span>{editing ? "Editando sua mensagem" : reply}</span>
-                        <button
-                          className="icon-button small-icon"
-                          aria-label="Cancelar resposta ou edição"
-                          onClick={() => {
-                            setReply(undefined);
-                            setEditing(undefined);
-                            setMessageText("");
-                          }}
-                        >
-                          <X size={14} />
-                        </button>
-                      </div>
-                    )}
-                    {attachment && (
-                      <div className="attachment-preview">
-                        <img src={attachment} alt="Imagem pronta para enviar" />
-                        <span>Imagem anexada</span>
-                        <button
-                          className="icon-button"
-                          aria-label="Remover imagem"
-                          onClick={() => setAttachment(undefined)}
-                        >
-                          <X size={16} />
-                        </button>
-                      </div>
-                    )}
-                    <form className="composer" onSubmit={submitMessage}>
+                  <div className="channel-header-actions">
+                    <button
+                      className="icon-button notification"
+                      title="Notificações"
+                      aria-label="Notificações"
+                      onClick={() => openDialog("notifications")}
+                    >
+                      <Bell size={20} />
+                      {unread && <i />}
+                    </button>
+                    {view === "chat" && (
                       <button
-                        type="button"
-                        className="icon-button attach-button"
-                        aria-label="Anexar imagem"
-                        onClick={() => fileRef.current?.click()}
-                        disabled={!!editing}
+                        className={`icon-button members-toggle ${membersOpen ? "active" : ""}`}
+                        title={membersOpen ? "Ocultar membros" : "Mostrar membros"}
+                        aria-label={membersOpen ? "Ocultar membros" : "Mostrar membros"}
+                        aria-pressed={membersOpen}
+                        onClick={() => setMembersOpen(!membersOpen)}
                       >
-                        <Plus size={23} />
+                        <Users size={20} />
                       </button>
-                      <input
-                        ref={fileRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/gif"
-                        hidden
-                        onChange={(e) => {
-                          attachImage(e.target.files?.[0]);
-                          e.target.value = "";
-                        }}
-                      />
-                      <textarea
-                        ref={inputRef}
-                        aria-label={`Mensagem em ${channel.name}`}
-                        placeholder={`Converse em #${channel.name}`}
-                        rows={1}
-                        maxLength={2000}
-                        value={messageText}
-                        onChange={(e) => setMessageText(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                            e.preventDefault();
-                            submitMessage();
-                          }
-                        }}
-                      />
-                      <div className="emoji-container">
-                        <button
-                          type="button"
-                          className={`icon-button ${emojiOpen ? "active" : ""}`}
-                          aria-label="Escolher emoji"
-                          aria-expanded={emojiOpen}
-                          onClick={() => setEmojiOpen(!emojiOpen)}
-                        >
-                          <Smile size={21} />
-                        </button>
-                        {emojiOpen && (
-                          <div className="emoji-picker">
-                            {emojis.map((emoji) => (
-                              <button
-                                key={emoji}
-                                type="button"
-                                onClick={() => {
-                                  setMessageText((text) => text + emoji);
-                                  setEmojiOpen(false);
-                                  inputRef.current?.focus();
-                                }}
-                                aria-label={`Inserir ${emoji}`}
-                              >
-                                {emoji}
-                              </button>
-                            ))}
+                    )}
+                    <button
+                      className="header-search"
+                      aria-label="Buscar canais e mensagens"
+                      onClick={() => openDialog("search")}
+                    >
+                      <span>Buscar {view === "chat" ? community.name : "no Zuno"}</span>
+                      <Search size={15} />
+                    </button>
+                  </div>
+                </div>
+                {view === "chat" ? (
+                  <>
+                    <div className="conversation-scroll" ref={scrollRef}>
+                      <ChannelStart channel={channel} theme={preferences.theme} />
+                      <div className="date-divider">
+                        <span />
+                        Hoje
+                        <span />
+                      </div>
+                      <div className="messages" aria-label="Mensagens do canal">
+                        {messages.length === 0 && (
+                          <div className="empty-conversation">
+                            <MessageCircle size={30} />
+                            <h2>O começo de uma boa conversa.</h2>
+                            <p>Esse canal ainda está quietinho. Que tal dar um oi?</p>
                           </div>
                         )}
+                        <AnimatePresence initial={false}>
+                          {messages.map((message) => (
+                            <MessageItem
+                              key={message.id}
+                              message={message}
+                              highlighted={highlight === message.id}
+                              onReact={reactTo}
+                              onCopy={copyMessage}
+                              onReply={(item) => {
+                                setReply(item.author + ": " + item.content.slice(0, 140));
+                                inputRef.current?.focus();
+                              }}
+                              onEdit={(item) => {
+                                setEditing(item.id);
+                                setMessageText(item.content);
+                                inputRef.current?.focus();
+                              }}
+                              onDelete={(id) => {
+                                update((state) => ({
+                                  ...state,
+                                  messages: {
+                                    ...state.messages,
+                                    [channel.id]: (state.messages[channel.id] ?? []).filter(
+                                      (item) => item.id !== id,
+                                    ),
+                                  },
+                                }));
+                                if (editing === id) {
+                                  setEditing(undefined);
+                                  setMessageText("");
+                                }
+                                setToast("Mensagem excluída.");
+                              }}
+                            />
+                          ))}
+                        </AnimatePresence>
                       </div>
-                      <button
-                        className="send-button"
-                        type="submit"
-                        aria-label={editing ? "Salvar mensagem" : "Enviar mensagem"}
-                        disabled={!ready || (!messageText.trim() && !attachment)}
-                      >
-                        {editing ? <Check size={19} /> : <Send size={19} />}
-                      </button>
-                    </form>
-                    {storageError && (
-                      <p className="storage-warning" role="alert">
-                        O navegador não conseguiu salvar as alterações. Copie suas mensagens antes
-                        de sair.
-                      </p>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <div className="explore-content">
-                  <div className="explore-heading">
-                    <h2>
-                      Encontre sua turma. <span>Sem pressa.</span>
-                    </h2>
-                    <p>Escolha um assunto e entre numa conversa.</p>
-                  </div>
-                  <div className="category-tabs" aria-label="Filtrar comunidades">
-                    {["Todos", "Criatividade", "Tecnologia", "Jogos", "Música", "Estudos"].map(
-                      (item) => (
+                    </div>
+                    <div className="composer-area">
+                      <MascotGuide
+                        active={live && !dialog}
+                        reduced={preferences.reducedMotion}
+                        typing={messageText.trim().length > 0}
+                        summon={summon}
+                        onSummoned={summoned}
+                        onAction={(action) => {
+                          if (action === "explore") setView("explore");
+                          else openDialog(action);
+                        }}
+                      />
+                      {(reply || editing) && (
+                        <div className="composer-context">
+                          <Reply size={14} />
+                          <span>{editing ? "Editando sua mensagem" : reply}</span>
+                          <button
+                            className="icon-button small-icon"
+                            aria-label="Cancelar resposta ou edição"
+                            onClick={() => {
+                              setReply(undefined);
+                              setEditing(undefined);
+                              setMessageText("");
+                            }}
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      )}
+                      {attachment && (
+                        <div className="attachment-preview">
+                          <img src={attachment} alt="Imagem pronta para enviar" />
+                          <span>Imagem anexada</span>
+                          <button
+                            className="icon-button"
+                            aria-label="Remover imagem"
+                            onClick={() => setAttachment(undefined)}
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+                      )}
+                      <form className="composer" onSubmit={submitMessage}>
                         <button
-                          key={item}
-                          onClick={() => setCategory(item)}
-                          className={item === category ? "active" : ""}
-                          aria-pressed={item === category}
+                          type="button"
+                          className="icon-button attach-button"
+                          aria-label="Anexar imagem"
+                          onClick={() => fileRef.current?.click()}
+                          disabled={!!editing}
                         >
-                          {item}
+                          <Plus size={23} />
                         </button>
-                      ),
-                    )}
-                  </div>
-                  <div className="community-grid">
-                    {workspace.communities
-                      .filter((c) => category === "Todos" || c.category === category)
-                      .map((item) => (
-                        <motion.article
-                          layout
-                          className={`discover-card discover-${item.color}`}
-                          key={item.id}
-                        >
-                          <div className="discover-art">
-                            <span className="discover-orb" />
-                            <span className="discover-sign">{item.initials}</span>
-                            <span className="discover-category">{item.category}</span>
-                          </div>
-                          <div className="discover-info">
-                            <h3>{item.name}</h3>
-                            <p>{item.description}</p>
-                            <div className="discover-bottom">
-                              <span>
-                                <Users size={14} />
-                                {item.members} membros
-                              </span>
-                              <button
-                                className="button"
-                                onClick={() => {
-                                  if (!workspace.joined.includes(item.id))
-                                    update((s) => ({ ...s, joined: [...s.joined, item.id] }));
-                                  selectCommunity(item);
-                                }}
-                              >
-                                {workspace.joined.includes(item.id) ? "Abrir" : "Participar"}
-                                <ArrowUpRight size={15} />
-                              </button>
+                        <input
+                          ref={fileRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          hidden
+                          onChange={(e) => {
+                            attachImage(e.target.files?.[0]);
+                            e.target.value = "";
+                          }}
+                        />
+                        <textarea
+                          ref={inputRef}
+                          aria-label={`Mensagem em ${channel.name}`}
+                          placeholder={`Converse em #${channel.name}`}
+                          rows={1}
+                          maxLength={2000}
+                          value={messageText}
+                          onChange={(e) => setMessageText(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                              e.preventDefault();
+                              submitMessage();
+                            }
+                          }}
+                        />
+                        <div className="emoji-container">
+                          <button
+                            type="button"
+                            className={`icon-button ${emojiOpen ? "active" : ""}`}
+                            aria-label="Escolher emoji"
+                            aria-expanded={emojiOpen}
+                            onClick={() => setEmojiOpen(!emojiOpen)}
+                          >
+                            <Smile size={21} />
+                          </button>
+                          {emojiOpen && (
+                            <div className="emoji-picker">
+                              {emojis.map((emoji) => (
+                                <button
+                                  key={emoji}
+                                  type="button"
+                                  onClick={() => {
+                                    setMessageText((text) => text + emoji);
+                                    setEmojiOpen(false);
+                                    inputRef.current?.focus();
+                                  }}
+                                  aria-label={`Inserir ${emoji}`}
+                                >
+                                  {emoji}
+                                </button>
+                              ))}
                             </div>
-                          </div>
-                        </motion.article>
-                      ))}
+                          )}
+                        </div>
+                        <button
+                          className="send-button"
+                          type="submit"
+                          aria-label={editing ? "Salvar mensagem" : "Enviar mensagem"}
+                          disabled={!ready || (!messageText.trim() && !attachment)}
+                        >
+                          {editing ? <Check size={19} /> : <Send size={19} />}
+                        </button>
+                      </form>
+                      {storageError && (
+                        <p className="storage-warning" role="alert">
+                          O navegador não conseguiu salvar as alterações. Copie suas mensagens antes
+                          de sair.
+                        </p>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="explore-content">
+                    <div className="explore-heading">
+                      <h2>
+                        Encontre sua turma. <span>Sem pressa.</span>
+                      </h2>
+                      <p>Escolha um assunto e entre numa conversa.</p>
+                    </div>
+                    <div className="category-tabs" aria-label="Filtrar comunidades">
+                      {["Todos", "Criatividade", "Tecnologia", "Jogos", "Música", "Estudos"].map(
+                        (item) => (
+                          <button
+                            key={item}
+                            onClick={() => setCategory(item)}
+                            className={item === category ? "active" : ""}
+                            aria-pressed={item === category}
+                          >
+                            {item}
+                          </button>
+                        ),
+                      )}
+                    </div>
+                    <div className="community-grid">
+                      {workspace.communities
+                        .filter((c) => category === "Todos" || c.category === category)
+                        .map((item) => (
+                          <motion.article
+                            layout
+                            className={`discover-card discover-${item.color}`}
+                            key={item.id}
+                          >
+                            <div className="discover-art">
+                              <span className="discover-orb" />
+                              <span className="discover-sign">{item.initials}</span>
+                              <span className="discover-category">{item.category}</span>
+                            </div>
+                            <div className="discover-info">
+                              <h3>{item.name}</h3>
+                              <p>{item.description}</p>
+                              <div className="discover-bottom">
+                                <span>
+                                  <Users size={14} />
+                                  {item.members} membros
+                                </span>
+                                <button
+                                  className="button"
+                                  onClick={() => {
+                                    if (!workspace.joined.includes(item.id))
+                                      update((s) => ({ ...s, joined: [...s.joined, item.id] }));
+                                    selectCommunity(item);
+                                  }}
+                                >
+                                  {workspace.joined.includes(item.id) ? "Abrir" : "Participar"}
+                                  <ArrowUpRight size={15} />
+                                </button>
+                              </div>
+                            </div>
+                          </motion.article>
+                        ))}
+                    </div>
                   </div>
-                </div>
-              )}
-            </main>
+                )}
+              </main>
+            )}
 
             {view === "chat" && membersOpen && (
               <aside className="member-list" aria-label="Membros">

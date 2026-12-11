@@ -29,6 +29,8 @@ import { AmbientBackground } from "@/components/ambient-background";
 import { useStudioRoom } from "@/hooks/use-studio-room";
 import { participantName, recentRooms } from "@/lib/studio-client";
 import { Whiteboard } from "./advanced-whiteboard";
+import { TaskBoard } from "./task-board";
+import { StudioAuthGate, StudioAccount } from "./studio-auth";
 import { CodeTools } from "./code-tools";
 import { challenges, type Room } from "../../../shared/studio";
 
@@ -37,20 +39,30 @@ const CodeMirror = dynamic(() => import("@uiw/react-codemirror"), {
   loading: () => <p className="editor-loading">Preparando o editor…</p>,
 });
 type Language = Room["state"]["language"];
-export function StudioRoom({ roomId }: { roomId: string }) {
+type RoomProps = { roomId: string; embeddedToken?: string; embeddedName?: string };
+export function StudioRoom(props: RoomProps) {
+  return (
+    <StudioAuthGate>
+      <RoomEntry {...props} />
+    </StudioAuthGate>
+  );
+}
+function RoomEntry({ roomId, embeddedToken, embeddedName }: RoomProps) {
   const [token, setToken] = useState(""),
     [name, setName] = useState(""),
     [joined, setJoined] = useState(false),
     [loaded, setLoaded] = useState(false);
   useEffect(() => {
     const key =
+      embeddedToken ||
       new URLSearchParams(window.location.hash.slice(1)).get("key") ||
       recentRooms().find((r) => r.id === roomId)?.token ||
       "";
     setToken(key);
-    setName(participantName());
+    setName(embeddedName || participantName());
+    if (embeddedToken) setJoined(true);
     setLoaded(true);
-  }, [roomId]);
+  }, [roomId, embeddedToken, embeddedName]);
   if (!loaded) return <div className="studio-loading">Abrindo sua bancada…</div>;
   if (!token)
     return (
@@ -97,18 +109,26 @@ export function StudioRoom({ roomId }: { roomId: string }) {
             <ChevronRight size={18} />
           </button>
         </form>
-        <small>
-          Quem tem o convite pode ver e editar. Ainda não há contas ou papéis de administrador.
-        </small>
+        <small>Entre com sua conta e use o convite para ver e editar esta sala.</small>
         <Link href="/studio">Voltar aos desafios</Link>
       </div>
     );
-  return <RoomWorkspace roomId={roomId} token={token} name={name} />;
+  return <RoomWorkspace roomId={roomId} token={token} name={name} embedded={!!embeddedToken} />;
 }
 
-function RoomWorkspace({ roomId, token, name }: { roomId: string; token: string; name: string }) {
+function RoomWorkspace({
+  roomId,
+  token,
+  name,
+  embedded,
+}: {
+  roomId: string;
+  token: string;
+  name: string;
+  embedded: boolean;
+}) {
   const { room, status, error, people, send, clearError } = useStudioRoom(roomId, token, name);
-  const [tab, setTab] = useState<"board" | "code" | "decisions">("board"),
+  const [tab, setTab] = useState<"board" | "code" | "decisions" | "tasks">("board"),
     [side, setSide] = useState<"challenge" | "chat">("challenge"),
     [showSide, setShowSide] = useState(false);
   const [code, setCode] = useState(""),
@@ -211,21 +231,25 @@ function RoomWorkspace({ roomId, token, name }: { roomId: string; token: string;
   const codeConflict = !!room && codeDirty && room.state.codeVersion !== codeBase;
   const notesConflict = !!room && notesDirty && room.state.notesVersion !== notesBase;
   return (
-    <div className="studio-shell room-shell">
-      <AmbientBackground reduced={false} theme="violet" />
+    <div className={`studio-shell room-shell ${embedded ? "is-embedded" : ""}`}>
+      {!embedded && <AmbientBackground reduced={false} theme="violet" />}
       <header className="studio-top room-top">
-        <Link
-          href="/studio"
-          className="studio-back"
-          aria-label="Voltar aos desafios"
-          onClick={guardNavigation}
-        >
-          <ArrowLeft size={18} />
-        </Link>
-        <Link href="/studio" aria-label="Zuno Studio" onClick={guardNavigation}>
-          <Brand theme="violet" />
-        </Link>
-        <span className="studio-wordmark">STUDIO</span>
+        {!embedded && (
+          <>
+            <Link
+              href="/studio"
+              className="studio-back"
+              aria-label="Voltar aos desafios"
+              onClick={guardNavigation}
+            >
+              <ArrowLeft size={18} />
+            </Link>
+            <Link href="/studio" aria-label="Zuno Studio" onClick={guardNavigation}>
+              <Brand theme="violet" />
+            </Link>
+            <span className="studio-wordmark">STUDIO</span>
+          </>
+        )}
         <div className="room-title">
           <strong>{room?.title || "Conectando à sala…"}</strong>
           <span>{challenge?.category || "Sua bancada"}</span>
@@ -236,6 +260,7 @@ function RoomWorkspace({ roomId, token, name }: { roomId: string; token: string;
             {connected ? "Ao vivo" : status === "connecting" ? "Conectando" : "Desconectado"}
           </span>
         </span>
+        <StudioAccount />
         <div
           className="presence-stack"
           title={people.map((p) => p.name).join(", ")}
@@ -289,6 +314,7 @@ function RoomWorkspace({ roomId, token, name }: { roomId: string; token: string;
                 { id: "board", label: "Quadro", icon: PencilRuler },
                 { id: "code", label: "Código", icon: Code2 },
                 { id: "decisions", label: "Decisões", icon: CheckCheck },
+                { id: "tasks", label: "Tarefas", icon: Target },
               ].map((t) => (
                 <button
                   role="tab"
@@ -442,6 +468,7 @@ function RoomWorkspace({ roomId, token, name }: { roomId: string; token: string;
                   </div>
                 </div>
               )}
+              {tab === "tasks" && <TaskBoard room={room} connected={connected} send={send} />}
               {tab === "decisions" && (
                 <div className="decisions-panel">
                   <span className="studio-eyebrow">O PORQUÊ TAMBÉM IMPORTA</span>
@@ -535,28 +562,16 @@ function RoomWorkspace({ roomId, token, name }: { roomId: string; token: string;
                 </span>
                 <h2>{challenge?.title}</h2>
                 <p>{challenge?.description}</p>
-                <div className="challenge-progress">
-                  <span>O caminho de vocês</span>
-                  <strong>{room.state.goals.filter(Boolean).length}/4</strong>
-                </div>
-                <div className="progress-track">
-                  <span style={{ width: `${room.state.goals.filter(Boolean).length * 25}%` }} />
-                </div>
-                <div className="challenge-goals">
-                  {challenge?.goals.map((goal, index) => (
-                    <label key={goal}>
-                      <input
-                        type="checkbox"
-                        checked={room.state.goals[index]}
-                        disabled={!connected}
-                        onChange={(e) =>
-                          send({ type: "goal.set", index, checked: e.target.checked })
-                        }
-                      />
-                      <span>{goal}</span>
-                    </label>
-                  ))}
-                </div>
+                <TaskBoard
+                  room={room}
+                  connected={connected}
+                  send={send}
+                  compact
+                  expand={() => {
+                    setTab("tasks");
+                    setShowSide(false);
+                  }}
+                />
                 <div className="studio-tip">
                   <img src="/zuno-mascot.png" width={72} height={72} alt="Mascote Zuno" />
                   <p>
@@ -565,7 +580,7 @@ function RoomWorkspace({ roomId, token, name }: { roomId: string; token: string;
                   </p>
                 </div>
                 <p className="studio-label">
-                  Checklist preenchido pelo grupo. Não representa aprovação automática de uma
+                  Tarefas organizadas pelo grupo. Não representam aprovação automática de uma
                   solução.
                 </p>
                 <div className="participants">

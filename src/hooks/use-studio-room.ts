@@ -26,6 +26,7 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
     setStatus("connecting");
     const socket = io(API_URL, {
       auth: { roomId, token, name },
+      withCredentials: true,
       transports: ["websocket"],
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,

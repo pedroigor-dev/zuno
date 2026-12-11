@@ -12,7 +12,9 @@ import type { ExcalidrawImperativeAPI, BinaryFiles } from "@excalidraw/excalidra
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import "@excalidraw/excalidraw/index.css";
 import type { WhiteboardProps } from "./advanced-whiteboard";
-import { drawingSchema, type Drawing } from "../../../shared/studio";
+import { drawingSchema } from "../../../shared/studio";
+
+import { DrawingBuffer } from "@/lib/drawing-buffer";
 
 const keyOf = (elements: readonly { id: string; version: number; versionNonce: number }[]) =>
   elements.map((e) => `${e.id}:${e.version}:${e.versionNonce}`).join("|");
@@ -30,8 +32,9 @@ export default function DrawingCanvas({
     [expanded, setExpanded] = useState(false),
     [gesture, setGesture] = useState(0);
   const interacting = useRef(false);
-  const pending = useRef<Drawing | null>(null),
-    sending = useRef(false),
+  const buffer = useRef(new DrawingBuffer());
+  const invalid = useRef(false);
+  const sending = useRef(false),
     timer = useRef<ReturnType<typeof setTimeout> | null>(null),
     suppress = useRef(false),
     alive = useRef(true);
@@ -102,31 +105,65 @@ export default function DrawingCanvas({
     };
   });
 
+  const checkpoint = useCallback(() => {
+    try {
+      const prepared = buffer.current.checkpoint();
+      invalid.current = false;
+      if (prepared) {
+        try {
+          localStorage.setItem(`zuno.drawing.backup.${roomId}`, prepared.serialized);
+          if (alive.current && !online.current) setStatus("Offline · cópia local guardada");
+        } catch {
+          if (alive.current) setStatus("Sem espaço para cópia local. Exporte o quadro.");
+        }
+      }
+      return true;
+    } catch {
+      invalid.current = true;
+      if (alive.current)
+        setStatus(
+          "Não sincronizado: até 500 formas, 2 MB no quadro e imagens PNG/JPEG/WebP de até 750 KB. Exporte uma cópia.",
+        );
+      return false;
+    }
+  }, [roomId]);
   const flush = useCallback(async () => {
-    if (!pending.current || sending.current || !online.current || interacting.current) return;
-    const batch = pending.current;
-    pending.current = null;
+    // Save even while offline or while another request is in flight.
+    if (interacting.current || !checkpoint() || sending.current || !online.current) return;
+    const batch = buffer.current.take();
+    if (!batch) return;
     sending.current = true;
     if (alive.current) setStatus("Sincronizando…");
-    const result = await sendRef.current({ type: "drawing.merge", drawing: batch });
-    sending.current = false;
-    if (result.ok) {
-      if (alive.current) setStatus("Quadro sincronizado");
-      if (!pending.current)
+    let ok = false;
+    try {
+      const result = await sendRef.current({ type: "drawing.merge", drawing: batch });
+      ok = result.ok;
+      if (!result.ok) {
+        buffer.current.retry(batch);
+        if (alive.current && !invalid.current) setStatus(result.error);
+      } else if (!buffer.current.dirty) {
+        if (alive.current) setStatus("Quadro sincronizado");
         try {
           localStorage.removeItem(`zuno.drawing.backup.${roomId}`);
         } catch {}
-    } else {
-      pending.current = pending.current || batch;
-      if (alive.current) setStatus(result.error);
+      }
+    } catch {
+      buffer.current.retry(batch);
+      if (alive.current && !invalid.current) setStatus("Envio interrompido · rascunho pendente");
+    } finally {
+      sending.current = false;
     }
-    if (pending.current && result.ok) timer.current = setTimeout(() => void flush(), 600);
-  }, [roomId]);
+    if (buffer.current.dirty && ok && alive.current) {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => void flush(), 600);
+    }
+  }, [checkpoint, roomId]);
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
       if (timer.current) clearTimeout(timer.current);
+      interacting.current = false;
       void flush();
     };
   }, [flush]);
@@ -143,18 +180,30 @@ export default function DrawingCanvas({
     };
     window.addEventListener("pointerup", finish);
     window.addEventListener("pointercancel", finish);
+    window.addEventListener("blur", finish);
     return () => {
       window.removeEventListener("pointerup", finish);
       window.removeEventListener("pointercancel", finish);
+      window.removeEventListener("blur", finish);
     };
   }, [flush]);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
-      if (pending.current || sending.current) e.preventDefault();
+      if (buffer.current.dirty || sending.current) {
+        checkpoint();
+        e.preventDefault();
+      }
+    };
+    const saveOnHide = () => {
+      if (document.hidden) checkpoint();
     };
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, []);
+    document.addEventListener("visibilitychange", saveOnHide);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("visibilitychange", saveOnHide);
+    };
+  }, [checkpoint]);
   useEffect(() => {
     if (!api || !drawing || interacting.current) return;
     const local = api.getSceneElementsIncludingDeleted();
@@ -185,31 +234,8 @@ export default function DrawingCanvas({
     const signatureNow = keyOf(next);
     if (signatureNow === signature.current) return;
     signature.current = signatureNow;
-    const supported = next.filter((e) => !["embeddable", "iframe", "magicframe"].includes(e.type));
-    const used = new Set(
-      supported
-        .filter((e) => e.type === "image")
-        .map((e) => (e as { fileId?: string | null }).fileId),
-    );
-    const parsed = drawingSchema.safeParse(
-      JSON.parse(
-        JSON.stringify({
-          elements: supported,
-          files: Object.fromEntries(Object.entries(files).filter(([id]) => used.has(id))),
-        }),
-      ),
-    );
-    if (!parsed.success) {
-      setStatus(
-        "Não sincronizado: até 500 formas, 2 MB no quadro e imagens PNG/JPEG/WebP de até 750 KB. Exporte uma cópia.",
-      );
-      return;
-    }
-    pending.current = parsed.data;
-    try {
-      localStorage.setItem(`zuno.drawing.backup.${roomId}`, JSON.stringify(parsed.data));
-    } catch {}
-    setStatus(online.current ? "Alterações locais…" : "Offline · cópia local guardada");
+    buffer.current.stage({ elements: next, files });
+    setStatus(online.current ? "Alterações locais…" : "Offline · salvando rascunho…");
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void flush(), 700);
   }

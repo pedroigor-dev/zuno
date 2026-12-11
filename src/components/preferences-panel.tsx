@@ -34,7 +34,7 @@ export function PreferencesPanel({
   onSave: () => void;
   error: string;
 }) {
-  const [section, setSection] = useState<string>("appearance");
+  const [section, setSection] = useState<string>("profile");
   const [soundNotice, setSoundNotice] = useState("");
   const set = <K extends keyof Preferences>(key: K, v: Preferences[K]) =>
     onChange({ ...value, [key]: v });

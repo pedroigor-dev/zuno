@@ -10,7 +10,9 @@
 
 ## A primeira órbita
 
-Zuno é um protótipo de uma plataforma de comunidades que funciona no navegador. A interface combina painéis de vidro escuro, gradientes violeta e magenta, um planeta com parallax e um mascote interativo.
+Zuno é um protótipo de uma plataforma de comunidades que funciona no navegador. A estrutura segue o Discord (barra de comunidades, canais, conversa e membros por cargo) com um visual cinematográfico: abertura com o Z radiante se materializando, um Z em WebGL com distorção de onda de calor, aberração cromática e rastros de luz, fundo de nebulosa em shader, painéis de glassmorphism com bisel e brilho que segue o cursor, e um mascote interativo.
+
+![Abertura do Zuno](docs/screenshots/intro.jpg)
 
 **Esta versão é um frontend com persistência local.** As mensagens e comunidades criadas ficam no navegador. Não há autenticação, comunicação entre pessoas, servidor de mensagens ou chamadas de voz. Os participantes e as comunidades iniciais são dados de demonstração, identificados na interface.
 
@@ -66,8 +68,11 @@ src/
   components/
     zuno-app.tsx             Navegação, formulários e composição das telas
     message-item.tsx        Mensagem, reações e ações contextualizadas
-    welcome-banner.tsx      Banner e parallax por movimento do ponteiro
-    ambient-background.tsx  Shader WebGL e gerenciamento do ciclo de renderização
+    welcome-banner.tsx      Banner da comunidade com o Z radiante e início do canal
+    radiant-z.tsx           Z em WebGL: onda de calor, aberração cromática, brilho e rastros
+    brand-mark.tsx          Logo com distorção SVG animada
+    splash.tsx              Abertura cinematográfica (uma vez por sessão, pulável)
+    ambient-background.tsx  Shader de nebulosa, estrelas e horizonte planetário
     mascot.tsx              Mascote com animação e interação
     modal.tsx               Dialog nativo com retorno de foco
     avatar.tsx              Avatares ilustrados em SVG
@@ -75,6 +80,7 @@ src/
     use-workspace.ts        Persistência, hidratação e sincronização entre abas
   lib/
     model.ts                Tipos, dados iniciais e transformações do estado
+    z-art.ts                Desenho do Z e paletas das atmosferas
 tests/
   model.test.ts             Reações, normalização e recuperação do estado
 docs/
@@ -96,9 +102,9 @@ flowchart LR
 
 ## Decisões de implementação
 
-**Efeitos sem comprometer a conversa.** O shader fica no fundo e o planeta usa CSS. O WebGL renderiza em resolução reduzida, com limite aproximado de 20 quadros por segundo, e pausa quando a aba está oculta. Se WebGL não estiver disponível, o fundo em CSS permanece.
+**Efeitos sem comprometer a conversa.** A nebulosa renderiza em resolução reduzida a cerca de 30 quadros por segundo e pausa com a aba oculta. O Z do hero só anima enquanto está visível na tela. Com "Reduzir movimento" (ou a preferência do sistema), tudo vira um quadro estático e a abertura é pulada. Sem WebGL, o Z cai para um SVG e o fundo para CSS.
 
-**Tipografia e imagens locais.** Manrope e Space Grotesk são empacotadas com o aplicativo. Os avatares são SVGs próprios, e o mascote fica em `public`. A interface não depende de serviços de imagens ou fontes em tempo de execução.
+**Tipografia e imagens locais.** Inter Tight (interface), Instrument Serif itálico (destaques) e JetBrains Mono (rótulos) ficam em `src/app/fonts`. Os avatares são SVGs próprios, e o mascote fica em `public`. A interface não depende de serviços de imagens ou fontes em tempo de execução.
 
 **Acessibilidade.** Botões com nomes acessíveis, foco visível, navegação por teclado, diálogo nativo, link para pular a navegação, estados de reação com `aria-pressed` e respeito a `prefers-reduced-motion`. Isso não substitui uma auditoria completa com leitores de tela.
 

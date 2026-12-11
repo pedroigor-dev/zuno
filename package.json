@@ -12,8 +12,6 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@fontsource-variable/manrope": "latest",
-    "@fontsource-variable/space-grotesk": "latest",
     "lucide-react": "latest",
     "motion": "latest",
     "next": "latest",

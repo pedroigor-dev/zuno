@@ -1,75 +1,56 @@
 "use client";
-import { useRef } from "react";
-import { Compass, Sparkles } from "lucide-react";
-import type { Community } from "@/lib/model";
+import { ChevronDown, Hash } from "lucide-react";
+import type { Channel, Community } from "@/lib/model";
+import type { Theme } from "@/lib/z-art";
+import { RadiantZ } from "./radiant-z";
 
-export function Welcome({
+export function ServerBanner({
   community,
-  onExplore,
+  theme,
   reduced,
+  onOpen,
 }: {
   community: Community;
-  onExplore: () => void;
+  theme: Theme;
   reduced: boolean;
+  onOpen: () => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
   return (
-    <div
-      ref={ref}
-      className="welcome-banner"
-      onPointerMove={(e) => {
-        if (
-          reduced ||
-          matchMedia("(prefers-reduced-motion: reduce)").matches ||
-          e.pointerType !== "mouse"
-        )
-          return;
-        const box = e.currentTarget.getBoundingClientRect();
-        ref.current?.style.setProperty(
-          "--px",
-          `${(e.clientX - box.left - box.width / 2) * 0.035}px`,
-        );
-        ref.current?.style.setProperty(
-          "--py",
-          `${(e.clientY - box.top - box.height / 2) * 0.035}px`,
-        );
-      }}
-      onPointerLeave={() => {
-        ref.current?.style.setProperty("--px", "0px");
-        ref.current?.style.setProperty("--py", "0px");
-      }}
-    >
-      <div className="welcome-stars" aria-hidden="true" />
-      <div className="welcome-art" aria-hidden="true">
-        <div className="orbit-ring ring-back" />
-        <div className="hero-planet" />
-        <div className="orbit-ring ring-front" />
-        <span className="satellite satellite-one" />
-        <span className="satellite satellite-two" />
-        <span className="hero-spark">✦</span>
-      </div>
-      <div className="welcome-copy">
-        <span className="welcome-badge">
-          <Sparkles size={12} /> BEM-VINDO À SUA ÓRBITA
-        </span>
-        <h2>
-          Encontre sua turma.
-          <br />
-          <span>Crie seu universo.</span>
-        </h2>
-        <p>
-          {community.id === "orbita"
-            ? "Boas conversas, ideias soltas e gente que combina com você."
-            : community.description}
-        </p>
-        <button onClick={onExplore}>
-          Explore novos espaços
-          <Compass size={16} />
-        </button>
-      </div>
-      <span className="hero-coordinate" aria-hidden="true">
-        ∞ conexões possíveis
+    <button className="server-banner" onClick={onOpen} aria-label={`Sobre ${community.name}`}>
+      <span className="server-banner-art" aria-hidden="true">
+        <span className="aura aura-a" />
+        <span className="aura aura-b" />
       </span>
+      <RadiantZ
+        theme={theme}
+        reduced={reduced}
+        className="server-banner-z"
+        scale={1.15}
+        streaks={0.5}
+        smear={0.8}
+        bands={6}
+        center={[0.46, 0.58]}
+      />
+      <span className="server-banner-name">
+        <strong>{community.name}</strong>
+        <ChevronDown size={18} />
+      </span>
+    </button>
+  );
+}
+
+export function ChannelStart({ channel }: { channel: Channel; theme: Theme }) {
+  return (
+    <div className="channel-start">
+      <span className="channel-start-icon" aria-hidden="true">
+        <Hash size={36} />
+      </span>
+      <h2>
+        Bem-vindo a <em>#{channel.name}</em>
+      </h2>
+      <p>
+        Este é o começo do canal #{channel.name}. {channel.description}
+      </p>
     </div>
   );
 }

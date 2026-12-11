@@ -1,29 +1,27 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   ArrowUpRight,
   Bell,
   Check,
   CheckCheck,
-  ChevronDown,
   ChevronRight,
   Compass,
   Hash,
+  HeadphoneOff,
   Headphones,
-  Leaf,
   Menu,
   MessageCircle,
+  Mic,
   MicOff,
-  MoreHorizontal,
   Palette,
-  Pin,
   Plus,
   Reply,
   Search,
   Send,
-  Settings2,
+  Settings,
   ShieldCheck,
   Smile,
   Sparkles,
@@ -32,11 +30,14 @@ import {
   X,
 } from "lucide-react";
 import { AmbientBackground } from "./ambient-background";
+import { Brand, ZGlyph } from "./brand-mark";
+import { Splash } from "./splash";
 import { Avatar } from "./avatar";
 import { Mascot } from "./mascot";
+import { MascotGuide } from "./mascot-guide";
 import { Modal } from "./modal";
 import { MessageItem } from "./message-item";
-import { Welcome } from "./welcome-banner";
+import { ChannelStart, ServerBanner } from "./welcome-banner";
 import { useWorkspace } from "@/hooks/use-workspace";
 import {
   normalizeChannel,
@@ -64,21 +65,6 @@ const members = [
 ];
 const emojis = ["💜", "✨", "🔥", "🪐", "👏", "🌱"];
 
-function Brand({ small = false }: { small?: boolean }) {
-  return (
-    <span className={`brand ${small ? "brand-small" : ""}`}>
-      <span className="brand-symbol">
-        z<span />
-      </span>
-      {!small && (
-        <span>
-          zuno<span className="brand-period">.</span>
-        </span>
-      )}
-    </span>
-  );
-}
-
 export function ZunoApp() {
   const { workspace, update, ready, storageError } = useWorkspace();
   const [communityId, setCommunityId] = useState("orbita");
@@ -100,6 +86,13 @@ export function ZunoApp() {
   const [formError, setFormError] = useState("");
   const [draftPreferences, setDraftPreferences] = useState<Preferences>(workspace.preferences);
   const [highlight, setHighlight] = useState<string>();
+  const [live, setLive] = useState(false);
+  const [membersOpen, setMembersOpen] = useState(true);
+  const [micMuted, setMicMuted] = useState(false);
+  const [deafened, setDeafened] = useState(false);
+  const [summon, setSummon] = useState(0);
+  const summoned = useCallback(() => setSummon(0), []);
+  const reveal = useCallback(() => setLive(true), []);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -110,6 +103,19 @@ export function ZunoApp() {
   const messages = workspace.messages[channel.id] ?? [];
   const { preferences } = workspace;
 
+  useEffect(() => {
+    const spot = (event: PointerEvent) => {
+      const target = (event.target as Element | null)?.closest?.<HTMLElement>(
+        ".glass, .discover-card",
+      );
+      if (!target) return;
+      const box = target.getBoundingClientRect();
+      target.style.setProperty("--mx", `${event.clientX - box.left}px`);
+      target.style.setProperty("--my", `${event.clientY - box.top}px`);
+    };
+    window.addEventListener("pointermove", spot, { passive: true });
+    return () => window.removeEventListener("pointermove", spot);
+  }, []);
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(""), 4000);
@@ -329,72 +335,21 @@ export function ZunoApp() {
   return (
     <MotionConfig reducedMotion={preferences.reducedMotion ? "always" : "user"}>
       <div
-        className={`zuno-app theme-${preferences.theme} ${preferences.compact ? "compact" : ""} ${preferences.reducedMotion ? "reduce-motion" : ""}`}
+        className={`zuno-app theme-${preferences.theme} ${preferences.compact ? "compact" : ""} ${preferences.reducedMotion ? "reduce-motion" : ""} ${live ? "is-live" : ""}`}
       >
-        <AmbientBackground reduced={preferences.reducedMotion} />
+        <AmbientBackground reduced={preferences.reducedMotion} theme={preferences.theme} />
+        {ready && (
+          <Splash
+            theme={preferences.theme}
+            reduced={preferences.reducedMotion}
+            onDone={reveal}
+            onExplore={() => setView("explore")}
+          />
+        )}
         <a className="skip-link" href="#main-content">
           Pular para a conversa
         </a>
-        <header className="topbar">
-          <button
-            className="mobile-menu icon-button"
-            onClick={() => setMobileNav(!mobileNav)}
-            aria-label="Abrir comunidades"
-            aria-expanded={mobileNav}
-          >
-            <Menu size={22} />
-          </button>
-          <button
-            className="brand-button"
-            onClick={() => {
-              setView("chat");
-              setMobileNav(false);
-            }}
-            aria-label="Zuno, início"
-          >
-            <Brand />
-          </button>
-          <div className="top-nav">
-            <button className={view === "chat" ? "active" : ""} onClick={() => setView("chat")}>
-              Seu espaço
-            </button>
-            <button
-              className={view === "explore" ? "active" : ""}
-              onClick={() => setView("explore")}
-            >
-              Explorar
-            </button>
-          </div>
-          <button
-            className="global-search"
-            aria-label="Buscar canais e mensagens"
-            onClick={() => openDialog("search")}
-          >
-            <Search size={17} />
-            <span>Encontre sua próxima conexão</span>
-            <kbd>Ctrl K</kbd>
-          </button>
-          <div className="top-actions">
-            <span className="beta-tag">PRÉVIA LOCAL</span>
-            <button
-              className="icon-button notification"
-              aria-label="Notificações"
-              onClick={() => openDialog("notifications")}
-            >
-              <Bell size={20} />
-              {unread && <i />}
-            </button>
-            <button
-              className="profile-button"
-              onClick={() => openDialog("settings")}
-              aria-label="Editar meu perfil"
-            >
-              <Avatar index={4} online />
-            </button>
-          </div>
-        </header>
-
-        <div className="app-layout">
+        <div className="app-shell">
           {mobileNav && (
             <button
               className="nav-scrim"
@@ -402,20 +357,17 @@ export function ZunoApp() {
               onClick={() => setMobileNav(false)}
             />
           )}
-          <nav
-            className={`community-rail glass ${mobileNav ? "mobile-open" : ""}`}
-            aria-label="Comunidades"
-          >
+          <nav className={`server-rail ${mobileNav ? "mobile-open" : ""}`} aria-label="Comunidades">
             <button
-              className={`rail-button rail-home ${view === "explore" ? "selected" : ""}`}
+              className="rail-button rail-brand"
               onClick={() => {
-                setView("explore");
+                setView("chat");
                 setMobileNav(false);
               }}
-              title="Explorar comunidades"
-              aria-label="Explorar comunidades"
+              title="Zuno"
+              aria-label="Zuno, voltar para a conversa"
             >
-              <Compass size={25} />
+              <ZGlyph theme={preferences.theme} size={30} />
             </button>
             <span className="rail-divider" />
             {workspace.communities
@@ -433,385 +385,359 @@ export function ZunoApp() {
                 </button>
               ))}
             <button
-              className="rail-button rail-add"
+              className="rail-button rail-tool"
               onClick={() => openDialog("space")}
               title="Criar comunidade"
               aria-label="Criar comunidade"
             >
-              <Plus size={23} />
+              <Plus size={22} />
             </button>
-            <div className="rail-bottom">
-              <button
-                className="icon-button"
-                aria-label="Sobre o Zuno"
-                title="Sobre o Zuno"
-                onClick={() => openDialog("about")}
-              >
-                <Leaf size={21} />
-              </button>
-              <button
-                className="icon-button"
-                aria-label="Configurações"
-                title="Configurações"
-                onClick={() => openDialog("settings")}
-              >
-                <Settings2 size={21} />
-              </button>
-            </div>
-          </nav>
-
-          <aside
-            className={`channel-sidebar glass ${mobileNav ? "mobile-open" : ""}`}
-            aria-label="Canais da comunidade"
-          >
-            <button className="community-title" onClick={() => openDialog("members")}>
-              <span className={`space-emblem community-${community.color}`}>✳</span>
-              <span>
-                <strong>{community.name}</strong>
-                <small>um espaço para pertencer</small>
-              </span>
-              <ChevronDown size={16} />
-            </button>
-            <div className="sidebar-cover">
-              <span className="mini-orbit" />
-              <span>
-                Gente boa.
-                <br />
-                Ideias em órbita.
-              </span>
-              <Sparkles size={20} />
-            </div>
             <button
-              className={`sidebar-link ${view === "explore" ? "active" : ""}`}
+              className={`rail-button rail-tool ${view === "explore" ? "selected" : ""}`}
               onClick={() => {
                 setView("explore");
                 setMobileNav(false);
               }}
+              title="Descobrir comunidades"
+              aria-label="Descobrir comunidades"
             >
-              <Compass size={19} />
-              Descobrir comunidades
-              <ChevronRight size={15} />
+              <Compass size={22} />
             </button>
-            <div className="channel-group-heading">
-              <span>CONVERSAS</span>
-              <button
-                className="icon-button small-icon"
-                aria-label="Criar canal"
-                onClick={() => openDialog("channel")}
-              >
-                <Plus size={16} />
-              </button>
-            </div>
-            <div className="channel-list">
-              {community.channels.map((item) => (
+          </nav>
+
+          <div className="window glass">
+            <aside
+              className={`channel-sidebar ${mobileNav ? "mobile-open" : ""}`}
+              aria-label="Canais da comunidade"
+            >
+              <ServerBanner
+                community={community}
+                theme={preferences.theme}
+                reduced={preferences.reducedMotion}
+                onOpen={() => openDialog("members")}
+              />
+              <div className="sidebar-scroll">
+                <div className="channel-group-heading">
+                  <span>Conversas</span>
+                  <button
+                    className="icon-button small-icon"
+                    aria-label="Criar canal"
+                    title="Criar canal"
+                    onClick={() => openDialog("channel")}
+                  >
+                    <Plus size={16} />
+                  </button>
+                </div>
+                <div className="channel-list">
+                  {community.channels.map((item) => (
+                    <button
+                      key={item.id}
+                      className={`channel-button ${channel.id === item.id && view === "chat" ? "active" : ""}`}
+                      onClick={() => selectChannel(item.id)}
+                      aria-current={channel.id === item.id && view === "chat" ? "page" : undefined}
+                    >
+                      <Hash size={18} />
+                      <span>{item.name}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="channel-group-heading">
+                  <span>Salas de voz</span>
+                </div>
+                <div className="channel-list">
+                  <button className="channel-button" onClick={() => openDialog("voice")}>
+                    <Volume2 size={18} />
+                    <span>Sala de estar</span>
+                  </button>
+                  <button className="channel-button" onClick={() => openDialog("voice")}>
+                    <Volume2 size={18} />
+                    <span>Foco & companhia</span>
+                  </button>
+                </div>
+              </div>
+              <div className="user-panel">
                 <button
-                  key={item.id}
-                  className={`channel-button ${channel.id === item.id && view === "chat" ? "active" : ""}`}
-                  onClick={() => selectChannel(item.id)}
-                  aria-current={channel.id === item.id && view === "chat" ? "page" : undefined}
+                  className="user-panel-profile"
+                  onClick={() => openDialog("settings")}
+                  aria-label="Editar meu perfil"
                 >
-                  <Hash size={19} />
-                  <span>{item.name}</span>
-                  {item.id === channel.id && view === "chat" && <i />}
+                  <Avatar index={4} online />
+                  <span>
+                    <strong>{preferences.name}</strong>
+                    <small>{preferences.status || "Disponível"}</small>
+                  </span>
                 </button>
-              ))}
-            </div>
-            <div className="channel-group-heading">
-              <span>SALAS DE VOZ</span>
-              <span className="soon-tag">EM BREVE</span>
-            </div>
-            <button className="voice-link" onClick={() => openDialog("voice")}>
-              <Volume2 size={19} />
-              <span>Sala de estar</span>
-              <span className="voice-count">3</span>
-            </button>
-            <div className="voice-avatars">
-              <Avatar index={0} size="small" />
-              <Avatar index={1} size="small" />
-              <Avatar index={3} size="small" />
-              <span>Prévia da sala</span>
-            </div>
-            <button className="voice-link" onClick={() => openDialog("voice")}>
-              <Headphones size={18} />
-              <span>Foco & companhia</span>
-            </button>
-            <div className="sidebar-bottom">
-              <div className="invite-card">
-                <span className="invite-icon">
-                  <Sparkles size={18} />
-                </span>
-                <strong>Tem espaço pra sua ideia.</strong>
-                <p>Crie um cantinho com a sua cara.</p>
-                <button onClick={() => openDialog("space")}>
-                  Criar meu espaço
-                  <Plus size={15} />
+                <button
+                  className={`icon-button small-icon ${micMuted ? "off" : ""}`}
+                  aria-label={micMuted ? "Ativar microfone" : "Silenciar microfone"}
+                  aria-pressed={micMuted}
+                  title={micMuted ? "Ativar microfone" : "Silenciar microfone"}
+                  onClick={() => setMicMuted(!micMuted)}
+                >
+                  {micMuted ? <MicOff size={18} /> : <Mic size={18} />}
+                </button>
+                <button
+                  className={`icon-button small-icon ${deafened ? "off" : ""}`}
+                  aria-label={deafened ? "Ativar áudio" : "Desativar áudio"}
+                  aria-pressed={deafened}
+                  title={deafened ? "Ativar áudio" : "Desativar áudio"}
+                  onClick={() => setDeafened(!deafened)}
+                >
+                  {deafened ? <HeadphoneOff size={18} /> : <Headphones size={18} />}
+                </button>
+                <button
+                  className="icon-button small-icon"
+                  aria-label="Configurações"
+                  title="Configurações"
+                  onClick={() => openDialog("settings")}
+                >
+                  <Settings size={18} />
                 </button>
               </div>
-              <button className="self-profile" onClick={() => openDialog("settings")}>
-                <Avatar index={4} online />
-                <span>
-                  <strong>{preferences.name}</strong>
-                  <small>{preferences.status || "Por aqui"}</small>
-                </span>
-                <Settings2 size={17} />
-              </button>
-            </div>
-          </aside>
+            </aside>
 
-          <main
-            id="main-content"
-            className={`main-panel glass ${view === "explore" ? "explore-panel" : ""}`}
-          >
-            {view === "chat" ? (
-              <>
-                <div className="channel-header">
+            <main
+              id="main-content"
+              className={`main-panel ${view === "explore" ? "explore-panel" : ""}`}
+            >
+              <div className="channel-header">
+                <button
+                  className="mobile-menu icon-button"
+                  onClick={() => setMobileNav(!mobileNav)}
+                  aria-label="Abrir comunidades"
+                  aria-expanded={mobileNav}
+                >
+                  <Menu size={20} />
+                </button>
+                {view === "chat" ? (
                   <div className="channel-header-name">
-                    <span className="hash-box">
-                      <Hash size={22} />
-                    </span>
-                    <div>
-                      <h1>{channel.name}</h1>
-                      <p>{channel.description}</p>
-                    </div>
+                    <Hash size={22} className="header-hash" />
+                    <h1>{channel.name}</h1>
+                    <span className="header-divider" />
+                    <p>{channel.description}</p>
                   </div>
-                  <div className="channel-header-actions">
+                ) : (
+                  <div className="channel-header-name">
+                    <Compass size={22} className="header-hash" />
+                    <h1>Descobrir</h1>
+                  </div>
+                )}
+                <div className="channel-header-actions">
+                  <button
+                    className="icon-button notification"
+                    title="Notificações"
+                    aria-label="Notificações"
+                    onClick={() => openDialog("notifications")}
+                  >
+                    <Bell size={20} />
+                    {unread && <i />}
+                  </button>
+                  {view === "chat" && (
                     <button
-                      className="icon-button"
-                      title="Buscar mensagens"
-                      aria-label="Buscar mensagens"
-                      onClick={() => openDialog("search")}
-                    >
-                      <Search size={19} />
-                    </button>
-                    <button
-                      className="icon-button"
-                      title="Ver membros"
-                      aria-label="Ver membros"
-                      onClick={() => openDialog("members")}
+                      className={`icon-button members-toggle ${membersOpen ? "active" : ""}`}
+                      title={membersOpen ? "Ocultar membros" : "Mostrar membros"}
+                      aria-label={membersOpen ? "Ocultar membros" : "Mostrar membros"}
+                      aria-pressed={membersOpen}
+                      onClick={() => setMembersOpen(!membersOpen)}
                     >
                       <Users size={20} />
                     </button>
-                    <button
-                      className="icon-button"
-                      title="Informações da comunidade"
-                      aria-label="Informações da comunidade"
-                      onClick={() => openDialog("about")}
-                    >
-                      <MoreHorizontal size={21} />
-                    </button>
-                  </div>
-                </div>
-                <div className="conversation-scroll" ref={scrollRef}>
-                  <Welcome
-                    community={community}
-                    onExplore={() => setView("explore")}
-                    reduced={preferences.reducedMotion}
-                  />
-                  <div className="pinned-note">
-                    <Pin size={14} />
-                    <span>
-                      Esse espaço é feito de pessoas. Respeito e curiosidade são sempre bem-vindos.
-                    </span>
-                    <span className="pinned-heart">♡</span>
-                  </div>
-                  <div className="date-divider">
-                    <span />
-                    Uma conversa para começar
-                    <span />
-                  </div>
-                  <div className="messages" aria-label="Mensagens do canal">
-                    {messages.length === 0 && (
-                      <div className="empty-conversation">
-                        <MessageCircle size={30} />
-                        <h2>O começo de uma boa conversa.</h2>
-                        <p>Esse canal ainda está quietinho. Que tal dar um oi?</p>
-                      </div>
-                    )}
-                    <AnimatePresence initial={false}>
-                      {messages.map((message) => (
-                        <MessageItem
-                          key={message.id}
-                          message={message}
-                          highlighted={highlight === message.id}
-                          onReact={reactTo}
-                          onCopy={copyMessage}
-                          onReply={(item) => {
-                            setReply(item.author + ": " + item.content.slice(0, 140));
-                            inputRef.current?.focus();
-                          }}
-                          onEdit={(item) => {
-                            setEditing(item.id);
-                            setMessageText(item.content);
-                            inputRef.current?.focus();
-                          }}
-                          onDelete={(id) => {
-                            update((state) => ({
-                              ...state,
-                              messages: {
-                                ...state.messages,
-                                [channel.id]: (state.messages[channel.id] ?? []).filter(
-                                  (item) => item.id !== id,
-                                ),
-                              },
-                            }));
-                            if (editing === id) {
-                              setEditing(undefined);
-                              setMessageText("");
-                            }
-                            setToast("Mensagem excluída.");
-                          }}
-                        />
-                      ))}
-                    </AnimatePresence>
-                  </div>
-                </div>
-                <div className="composer-area">
-                  {(reply || editing) && (
-                    <div className="composer-context">
-                      <Reply size={14} />
-                      <span>{editing ? "Editando sua mensagem" : reply}</span>
-                      <button
-                        className="icon-button small-icon"
-                        aria-label="Cancelar resposta ou edição"
-                        onClick={() => {
-                          setReply(undefined);
-                          setEditing(undefined);
-                          setMessageText("");
-                        }}
-                      >
-                        <X size={14} />
-                      </button>
-                    </div>
                   )}
-                  {attachment && (
-                    <div className="attachment-preview">
-                      <img src={attachment} alt="Imagem pronta para enviar" />
-                      <span>Imagem anexada</span>
-                      <button
-                        className="icon-button"
-                        aria-label="Remover imagem"
-                        onClick={() => setAttachment(undefined)}
-                      >
-                        <X size={16} />
-                      </button>
-                    </div>
-                  )}
-                  <form className="composer" onSubmit={submitMessage}>
-                    <button
-                      type="button"
-                      className="icon-button attach-button"
-                      aria-label="Anexar imagem"
-                      onClick={() => fileRef.current?.click()}
-                      disabled={!!editing}
-                    >
-                      <Plus size={23} />
-                    </button>
-                    <input
-                      ref={fileRef}
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/gif"
-                      hidden
-                      onChange={(e) => {
-                        attachImage(e.target.files?.[0]);
-                        e.target.value = "";
-                      }}
-                    />
-                    <textarea
-                      ref={inputRef}
-                      aria-label={`Mensagem em ${channel.name}`}
-                      placeholder={`Converse em #${channel.name}`}
-                      rows={1}
-                      maxLength={2000}
-                      value={messageText}
-                      onChange={(e) => setMessageText(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                          e.preventDefault();
-                          submitMessage();
-                        }
-                      }}
-                    />
-                    <div className="emoji-container">
-                      <button
-                        type="button"
-                        className={`icon-button ${emojiOpen ? "active" : ""}`}
-                        aria-label="Escolher emoji"
-                        aria-expanded={emojiOpen}
-                        onClick={() => setEmojiOpen(!emojiOpen)}
-                      >
-                        <Smile size={21} />
-                      </button>
-                      {emojiOpen && (
-                        <div className="emoji-picker">
-                          {emojis.map((emoji) => (
-                            <button
-                              key={emoji}
-                              type="button"
-                              onClick={() => {
-                                setMessageText((text) => text + emoji);
-                                setEmojiOpen(false);
-                                inputRef.current?.focus();
-                              }}
-                              aria-label={`Inserir ${emoji}`}
-                            >
-                              {emoji}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <button
-                      className="send-button"
-                      type="submit"
-                      aria-label={editing ? "Salvar mensagem" : "Enviar mensagem"}
-                      disabled={!ready || (!messageText.trim() && !attachment)}
-                    >
-                      {editing ? <Check size={19} /> : <Send size={19} />}
-                    </button>
-                  </form>
-                  <div className="composer-footer">
-                    <span>
-                      <span className="tiny-spark">✦</span> Um oi pode ser o começo de algo
-                      incrível.
-                    </span>
-                    <span>
-                      <kbd>Enter</kbd> enviar · <kbd>Shift + Enter</kbd> nova linha
-                    </span>
-                  </div>
-                  {storageError && (
-                    <p className="storage-warning" role="alert">
-                      O navegador não conseguiu salvar as alterações. Copie suas mensagens antes de
-                      sair.
-                    </p>
-                  )}
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="channel-header">
-                  <div className="channel-header-name">
-                    <span className="hash-box">
-                      <Compass size={22} />
-                    </span>
-                    <div>
-                      <h1>Explore novos mundos</h1>
-                      <p>Sempre tem um lugar com a sua vibe.</p>
-                    </div>
-                  </div>
-                  <button className="button subtle" onClick={() => openDialog("space")}>
-                    <Plus size={16} />
-                    Criar espaço
+                  <button
+                    className="header-search"
+                    aria-label="Buscar canais e mensagens"
+                    onClick={() => openDialog("search")}
+                  >
+                    <span>Buscar {view === "chat" ? community.name : "no Zuno"}</span>
+                    <Search size={15} />
                   </button>
                 </div>
+              </div>
+              {view === "chat" ? (
+                <>
+                  <div className="conversation-scroll" ref={scrollRef}>
+                    <ChannelStart channel={channel} theme={preferences.theme} />
+                    <div className="date-divider">
+                      <span />
+                      Hoje
+                      <span />
+                    </div>
+                    <div className="messages" aria-label="Mensagens do canal">
+                      {messages.length === 0 && (
+                        <div className="empty-conversation">
+                          <MessageCircle size={30} />
+                          <h2>O começo de uma boa conversa.</h2>
+                          <p>Esse canal ainda está quietinho. Que tal dar um oi?</p>
+                        </div>
+                      )}
+                      <AnimatePresence initial={false}>
+                        {messages.map((message) => (
+                          <MessageItem
+                            key={message.id}
+                            message={message}
+                            highlighted={highlight === message.id}
+                            onReact={reactTo}
+                            onCopy={copyMessage}
+                            onReply={(item) => {
+                              setReply(item.author + ": " + item.content.slice(0, 140));
+                              inputRef.current?.focus();
+                            }}
+                            onEdit={(item) => {
+                              setEditing(item.id);
+                              setMessageText(item.content);
+                              inputRef.current?.focus();
+                            }}
+                            onDelete={(id) => {
+                              update((state) => ({
+                                ...state,
+                                messages: {
+                                  ...state.messages,
+                                  [channel.id]: (state.messages[channel.id] ?? []).filter(
+                                    (item) => item.id !== id,
+                                  ),
+                                },
+                              }));
+                              if (editing === id) {
+                                setEditing(undefined);
+                                setMessageText("");
+                              }
+                              setToast("Mensagem excluída.");
+                            }}
+                          />
+                        ))}
+                      </AnimatePresence>
+                    </div>
+                  </div>
+                  <div className="composer-area">
+                    <MascotGuide
+                      active={live && !dialog}
+                      reduced={preferences.reducedMotion}
+                      typing={messageText.trim().length > 0}
+                      summon={summon}
+                      onSummoned={summoned}
+                      onAction={(action) => {
+                        if (action === "explore") setView("explore");
+                        else openDialog(action);
+                      }}
+                    />
+                    {(reply || editing) && (
+                      <div className="composer-context">
+                        <Reply size={14} />
+                        <span>{editing ? "Editando sua mensagem" : reply}</span>
+                        <button
+                          className="icon-button small-icon"
+                          aria-label="Cancelar resposta ou edição"
+                          onClick={() => {
+                            setReply(undefined);
+                            setEditing(undefined);
+                            setMessageText("");
+                          }}
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    )}
+                    {attachment && (
+                      <div className="attachment-preview">
+                        <img src={attachment} alt="Imagem pronta para enviar" />
+                        <span>Imagem anexada</span>
+                        <button
+                          className="icon-button"
+                          aria-label="Remover imagem"
+                          onClick={() => setAttachment(undefined)}
+                        >
+                          <X size={16} />
+                        </button>
+                      </div>
+                    )}
+                    <form className="composer" onSubmit={submitMessage}>
+                      <button
+                        type="button"
+                        className="icon-button attach-button"
+                        aria-label="Anexar imagem"
+                        onClick={() => fileRef.current?.click()}
+                        disabled={!!editing}
+                      >
+                        <Plus size={23} />
+                      </button>
+                      <input
+                        ref={fileRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        hidden
+                        onChange={(e) => {
+                          attachImage(e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                      <textarea
+                        ref={inputRef}
+                        aria-label={`Mensagem em ${channel.name}`}
+                        placeholder={`Converse em #${channel.name}`}
+                        rows={1}
+                        maxLength={2000}
+                        value={messageText}
+                        onChange={(e) => setMessageText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                            e.preventDefault();
+                            submitMessage();
+                          }
+                        }}
+                      />
+                      <div className="emoji-container">
+                        <button
+                          type="button"
+                          className={`icon-button ${emojiOpen ? "active" : ""}`}
+                          aria-label="Escolher emoji"
+                          aria-expanded={emojiOpen}
+                          onClick={() => setEmojiOpen(!emojiOpen)}
+                        >
+                          <Smile size={21} />
+                        </button>
+                        {emojiOpen && (
+                          <div className="emoji-picker">
+                            {emojis.map((emoji) => (
+                              <button
+                                key={emoji}
+                                type="button"
+                                onClick={() => {
+                                  setMessageText((text) => text + emoji);
+                                  setEmojiOpen(false);
+                                  inputRef.current?.focus();
+                                }}
+                                aria-label={`Inserir ${emoji}`}
+                              >
+                                {emoji}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        className="send-button"
+                        type="submit"
+                        aria-label={editing ? "Salvar mensagem" : "Enviar mensagem"}
+                        disabled={!ready || (!messageText.trim() && !attachment)}
+                      >
+                        {editing ? <Check size={19} /> : <Send size={19} />}
+                      </button>
+                    </form>
+                    {storageError && (
+                      <p className="storage-warning" role="alert">
+                        O navegador não conseguiu salvar as alterações. Copie suas mensagens antes
+                        de sair.
+                      </p>
+                    )}
+                  </div>
+                </>
+              ) : (
                 <div className="explore-content">
                   <div className="explore-heading">
-                    <span className="eyebrow">ENCONTRE SUA TURMA</span>
                     <h2>
-                      Conexões de verdade.
-                      <br />
-                      <span>Possibilidades infinitas.</span>
+                      Encontre sua turma. <span>Sem pressa.</span>
                     </h2>
-                    <p>Escolha um assunto, puxe uma conversa e fique à vontade.</p>
+                    <p>Escolha um assunto e entre numa conversa.</p>
                   </div>
                   <div className="category-tabs" aria-label="Filtrar comunidades">
                     {["Todos", "Criatividade", "Tecnologia", "Jogos", "Música", "Estudos"].map(
@@ -847,7 +773,7 @@ export function ZunoApp() {
                             <div className="discover-bottom">
                               <span>
                                 <Users size={14} />
-                                {item.members} membros de exemplo
+                                {item.members} membros
                               </span>
                               <button
                                 className="button"
@@ -865,105 +791,67 @@ export function ZunoApp() {
                         </motion.article>
                       ))}
                   </div>
-                  <p className="demo-caption">
-                    Comunidades e participantes ilustrativos. Suas alterações ficam neste navegador.
-                  </p>
                 </div>
-              </>
-            )}
-          </main>
+              )}
+            </main>
 
-          <aside className="details-sidebar" aria-label="Pessoas e atividades">
-            <section className="members-card glass">
-              <div className="section-title">
-                <h2>
-                  Por aqui agora<span>05</span>
-                </h2>
-                <button
-                  className="icon-button small-icon"
-                  aria-label="Todos os membros"
-                  onClick={() => openDialog("members")}
-                >
-                  <Users size={17} />
-                </button>
-              </div>
-              <div className="members-list">
-                {members.map((member) => (
-                  <button
-                    key={member.name}
-                    className="member-row"
-                    onClick={() => openDialog("members")}
-                  >
-                    <Avatar index={member.avatar} online />
-                    <span>
-                      <strong>
-                        {member.name}
-                        {member.role && <span className="member-star">✧</span>}
-                      </strong>
-                      <small>{member.status}</small>
-                    </span>
-                  </button>
-                ))}
-                <div className="member-row self-member">
+            {view === "chat" && membersOpen && (
+              <aside className="member-list" aria-label="Membros">
+                <h3>Moderação — 1</h3>
+                {members
+                  .filter((m) => m.role)
+                  .map((member) => (
+                    <button
+                      key={member.name}
+                      className="member-row"
+                      onClick={() => openDialog("members")}
+                    >
+                      <Avatar index={member.avatar} online />
+                      <span>
+                        <strong className="author-mod">{member.name}</strong>
+                        <small>{member.status}</small>
+                      </span>
+                    </button>
+                  ))}
+                <h3>Online — {members.filter((m) => !m.role).length + 1}</h3>
+                {members
+                  .filter((m) => !m.role)
+                  .map((member) => (
+                    <button
+                      key={member.name}
+                      className="member-row"
+                      onClick={() => openDialog("members")}
+                    >
+                      <Avatar index={member.avatar} online />
+                      <span>
+                        <strong>{member.name}</strong>
+                        <small>{member.status}</small>
+                      </span>
+                    </button>
+                  ))}
+                <button className="member-row" onClick={() => openDialog("settings")}>
                   <Avatar index={4} online />
                   <span>
-                    <strong>
-                      {preferences.name}
-                      <em>você</em>
-                    </strong>
+                    <strong>{preferences.name}</strong>
                     <small>{preferences.status}</small>
                   </span>
-                </div>
-              </div>
-              <span className="sample-label">Participantes de demonstração</span>
-            </section>
-            <section className="hangout-card glass">
-              <span className="eyebrow">
-                <span className="live-dot" /> UM CANTINHO PRA FICAR
-              </span>
-              <div className="hangout-icon">
-                <Headphones size={29} />
-                <div className="sound-wave">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </div>
-              </div>
-              <h2>
-                Boa companhia.
-                <br />
-                Sem pressa.
-              </h2>
-              <p>As salas de voz estão chegando ao seu universo.</p>
-              <button className="button subtle" onClick={() => openDialog("voice")}>
-                <Volume2 size={16} />
-                Conhecer as salas
-              </button>
-            </section>
-            <section className="mascot-card glass">
-              <div className="mascot-card-stars" aria-hidden="true">
-                · &nbsp; ✧ &nbsp; ·
-              </div>
-              <Mascot reduced={preferences.reducedMotion} />
-              <h2>
-                Pequeno Zuno.
-                <br />
-                Grandes conexões.
-              </h2>
-              <p>Seu companheiro de novas órbitas.</p>
-              <button className="mascot-caption" onClick={() => openDialog("settings")}>
-                <Palette size={13} />
-                Deixe esse universo com a sua cara
-              </button>
-            </section>
-            <footer className="side-footer">
-              <span>feito para estar junto.</span>
-              <span>zuno © 2026</span>
-            </footer>
-          </aside>
+                </button>
+              </aside>
+            )}
+          </div>
         </div>
+        <button
+          className={`help-fab ${view === "chat" && membersOpen ? "over-members" : ""}`}
+          onClick={() => {
+            setView("chat");
+            setMobileNav(false);
+            setSummon((n) => n + 1);
+          }}
+          aria-label="Chamar o Zuno para ajudar"
+          title="Precisa de ajuda?"
+        >
+          ?
+        </button>
         <AnimatePresence>
           {toast && (
             <motion.div
@@ -1334,7 +1222,8 @@ export function ZunoApp() {
             )}
             {dialog === "about" && (
               <div className="form-stack about-dialog">
-                <Brand />
+                <Mascot reduced={preferences.reducedMotion} />
+                <Brand theme={preferences.theme} />
                 <h3>Seu universo de conexões.</h3>
                 <p>
                   Um lugar para conversar, compartilhar descobertas e construir coisas em boa

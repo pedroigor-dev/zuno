@@ -34,8 +34,9 @@ export function MessageItem({
       <Avatar index={message.avatar} />
       <div className="message-body">
         <div className="message-meta">
-          <strong>{message.author}</strong>
-          {message.author === "Luna Martins" && <span className="mod-tag">MOD</span>}
+          <strong className={message.author === "Luna Martins" ? "author-mod" : ""}>
+            {message.author}
+          </strong>
           {message.own && <span className="you-tag">você</span>}
           <time>{message.time}</time>
         </div>

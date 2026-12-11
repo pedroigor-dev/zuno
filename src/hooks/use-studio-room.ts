@@ -1,0 +1,98 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { io, type Socket } from "socket.io-client";
+import type { Operation, OperationResult, Presence, Room } from "../../shared/studio";
+import { API_URL, rememberRoom } from "@/lib/studio-client";
+export type OperationInput = Operation extends infer O
+  ? O extends Operation
+    ? Omit<O, "id">
+    : never
+  : never;
+export function useStudioRoom(roomId: string, token: string, name: string) {
+  const [room, setRoom] = useState<Room>();
+  const [status, setStatus] = useState<"connecting" | "connected" | "offline" | "error">(
+    "connecting",
+  );
+  const [error, setError] = useState("");
+  const [people, setPeople] = useState<Presence[]>([]);
+  const ref = useRef<Socket | undefined>(undefined);
+  const accept = useCallback(
+    (next: Room) =>
+      setRoom((current) => (!current || next.revision >= current.revision ? next : current)),
+    [],
+  );
+  useEffect(() => {
+    if (!token || !name) return;
+    setStatus("connecting");
+    const socket = io(API_URL, {
+      auth: { roomId, token, name },
+      transports: ["websocket"],
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+    });
+    ref.current = socket;
+    socket.on("connect", () => {
+      setStatus("connected");
+      setError("");
+    });
+    socket.on("disconnect", () => {
+      setStatus("offline");
+      setPeople([]);
+    });
+    socket.on("connect_error", (e: Error) => {
+      setStatus("error");
+      setError(
+        e.message === "websocket error"
+          ? "Não foi possível conectar à API. Confira se o backend está ligado."
+          : e.message,
+      );
+    });
+    socket.on("room.snapshot", (next: Room) => {
+      accept(next);
+      rememberRoom(next, token);
+    });
+    socket.on("room.presence", setPeople);
+    return () => {
+      socket.disconnect();
+      ref.current = undefined;
+    };
+  }, [roomId, token, name, accept]);
+  const send = useCallback(
+    (input: OperationInput): Promise<OperationResult> =>
+      new Promise((resolve) => {
+        const socket = ref.current;
+        if (!socket?.connected) {
+          const result: OperationResult = {
+            ok: false,
+            error: "Você está desconectado. Reconecte antes de compartilhar alterações.",
+          };
+          setError(result.error);
+          resolve(result);
+          return;
+        }
+        socket
+          .timeout(8000)
+          .emit(
+            "room.operation",
+            { ...input, id: crypto.randomUUID() },
+            (timeout: Error | null, result: OperationResult) => {
+              if (timeout || !result) {
+                const failure: OperationResult = {
+                  ok: false,
+                  error:
+                    "A confirmação demorou. Confira a versão compartilhada antes de tentar novamente.",
+                };
+                setError(failure.error);
+                resolve(failure);
+                return;
+              }
+              if (result.room) accept(result.room);
+              setError(result.ok ? "" : result.error);
+              resolve(result);
+            },
+          );
+      }),
+    [accept],
+  );
+  return { room, status, error, people, send, clearError: () => setError("") };
+}

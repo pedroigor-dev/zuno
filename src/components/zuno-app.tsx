@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   ArrowUpRight,
+  PencilRuler,
   Bell,
   Check,
   CheckCheck,
@@ -417,6 +418,22 @@ export function ZunoApp() {
                 onOpen={() => openDialog("members")}
               />
               <div className="sidebar-scroll">
+                <a
+                  href="/studio"
+                  className="channel-button studio-entry"
+                  style={{
+                    textDecoration: "none",
+                    display: "flex",
+                    gap: 10,
+                    alignItems: "center",
+                    margin: "12px 8px",
+                    color: "#d2afff",
+                  }}
+                >
+                  <PencilRuler size={18} />
+                  <span>Zuno Studio</span>
+                  <ArrowUpRight size={14} />
+                </a>
                 <div className="channel-group-heading">
                   <span>Conversas</span>
                   <button

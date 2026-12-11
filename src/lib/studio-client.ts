@@ -1,0 +1,58 @@
+import type { Room } from "../../shared/studio";
+export const API_URL = process.env.NEXT_PUBLIC_STUDIO_API_URL || "http://localhost:3002";
+export type RecentRoom = { id: string; title: string; challengeId: string; token: string };
+export function recentRooms(): RecentRoom[] {
+  try {
+    const items = JSON.parse(localStorage.getItem("zuno.studio.rooms") || "[]");
+    return Array.isArray(items)
+      ? items
+          .filter(
+            (r) =>
+              typeof r.id === "string" &&
+              typeof r.token === "string" &&
+              typeof r.title === "string",
+          )
+          .slice(0, 12)
+      : [];
+  } catch {
+    return [];
+  }
+}
+export function rememberRoom(room: Room, token: string) {
+  try {
+    localStorage.setItem(
+      "zuno.studio.rooms",
+      JSON.stringify(
+        [
+          { id: room.id, title: room.title, challengeId: room.challengeId, token },
+          ...recentRooms().filter((r) => r.id !== room.id),
+        ].slice(0, 12),
+      ),
+    );
+  } catch {
+    /* The room is still accessible through its invite URL. */
+  }
+}
+export function roomUrl(id: string, token: string) {
+  return `/studio/${id}#key=${token}`;
+}
+export function participantName() {
+  try {
+    return localStorage.getItem("zuno.studio.name") || "";
+  } catch {
+    return "";
+  }
+}
+export async function createStudioRoom(title: string, challengeId: string) {
+  const response = await fetch(`${API_URL}/rooms`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, challengeId }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.message || "Não foi possível criar a sala.");
+  }
+  return response.json() as Promise<{ room: Room; token: string }>;
+}

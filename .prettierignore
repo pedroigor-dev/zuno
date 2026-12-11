@@ -4,3 +4,6 @@ package-lock.json
 public
 test-results
 playwright-report
+api/dist
+api/data
+data

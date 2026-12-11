@@ -24,6 +24,7 @@ export type Preferences = {
   name: string;
   status: string;
   reducedMotion: boolean;
+  effects: "balanced" | "full" | "minimal";
   compact: boolean;
   theme: "violet" | "ocean" | "sunset";
   appearance: "dark" | "light" | "system";
@@ -147,6 +148,7 @@ export const initialWorkspace: Workspace = {
     name: "Pedro Igor",
     status: "Criando algo novo",
     reducedMotion: false,
+    effects: "balanced",
     compact: false,
     theme: "violet",
     appearance: "dark",
@@ -305,6 +307,7 @@ export function decodeWorkspace(raw: string): Workspace | null {
     )
       return null;
     const prefs = { ...initialWorkspace.preferences, ...value.preferences };
+    if (!["balanced", "full", "minimal"].includes(prefs.effects)) prefs.effects = "balanced";
     if (!["dark", "light", "system"].includes(prefs.appearance)) prefs.appearance = "dark";
     prefs.fontSize = Number.isFinite(prefs.fontSize)
       ? Math.max(14, Math.min(20, prefs.fontSize))

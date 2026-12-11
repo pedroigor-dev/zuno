@@ -266,7 +266,7 @@ function RoomWorkspace({
   const notesConflict = !!room && notesDirty && room.state.notesVersion !== notesBase;
   return (
     <div className={`studio-shell room-shell ${embedded ? "is-embedded" : ""}`}>
-      {!embedded && <AmbientBackground reduced={reducedMotion} theme="violet" />}
+      {!embedded && <AmbientBackground reduced={reducedMotion} paused theme="violet" />}
       <header className="studio-top room-top">
         {embedded && (
           <button

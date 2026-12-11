@@ -353,7 +353,11 @@ export function ZunoApp() {
       <div
         className={`zuno-app theme-${preferences.theme} ${preferences.compact ? "compact" : ""} ${reducedMotion ? "reduce-motion" : ""} ${live ? "is-live" : ""}`}
       >
-        <AmbientBackground reduced={reducedMotion} theme={preferences.theme} />
+        <AmbientBackground
+          reduced={reducedMotion}
+          paused={view === "studio" || !live}
+          theme={preferences.theme}
+        />
         {ready && (
           <Splash
             theme={preferences.theme}
@@ -429,7 +433,9 @@ export function ZunoApp() {
               <ServerBanner
                 community={community}
                 theme={preferences.theme}
-                reduced={reducedMotion}
+                reduced={
+                  reducedMotion || (view === "studio" && preferences.effects !== "full") || !live
+                }
                 onOpen={() => openDialog("members")}
               />
               <div className="sidebar-scroll">

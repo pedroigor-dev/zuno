@@ -4,6 +4,7 @@ import "./studio/studio.css";
 import { StudioAuthProvider } from "@/components/studio/studio-auth";
 import { ExperienceProvider } from "@/components/experience-provider";
 import "./experience.css";
+import { PerformanceProbe } from "@/components/performance-probe";
 
 export const metadata: Metadata = {
   title: "Zuno · seu universo de conexões",
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <ExperienceProvider>
           <StudioAuthProvider>{children}</StudioAuthProvider>
+          <PerformanceProbe />
         </ExperienceProvider>
       </body>
     </html>

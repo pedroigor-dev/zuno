@@ -57,13 +57,21 @@ void main(){
   gl_FragColor = vec4(col, 1.);
 }`;
 
-export function AmbientBackground({ reduced, theme }: { reduced: boolean; theme: Theme }) {
-  const { reducedMotion } = useExperience();
+export function AmbientBackground({
+  reduced,
+  theme,
+  paused = false,
+}: {
+  reduced: boolean;
+  theme: Theme;
+  paused?: boolean;
+}) {
+  const { reducedMotion, effects, appearance } = useExperience();
   reduced = reduced || reducedMotion;
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas) return;
+    if (!canvas || effects === "minimal") return;
     const systemReduced = matchMedia("(prefers-reduced-motion: reduce)");
     const gl = canvas.getContext("webgl", {
       alpha: false,
@@ -114,9 +122,13 @@ export function AmbientBackground({ reduced, theme }: { reduced: boolean; theme:
       sy = 0,
       frame = 0,
       last = 0;
-    const still = () => reduced || systemReduced.matches;
+    const still = () =>
+      reduced || systemReduced.matches || appearance === "light" || (paused && effects !== "full");
     const resize = () => {
-      const scale = innerWidth > 1600 ? 0.5 : 0.6;
+      const scale = Math.min(
+        effects === "full" ? 0.6 : 0.45,
+        Math.sqrt(420000 / (innerWidth * innerHeight)),
+      );
       canvas.width = Math.round(innerWidth * scale);
       canvas.height = Math.round(innerHeight * scale);
       gl.viewport(0, 0, canvas.width, canvas.height);
@@ -135,7 +147,7 @@ export function AmbientBackground({ reduced, theme }: { reduced: boolean; theme:
       y = 0.5 - e.clientY / innerHeight;
     };
     const render = (ms: number) => {
-      if (ms - last > 33) {
+      if (ms - last >= (effects === "full" ? 1000 / 30 : 1000 / 20)) {
         draw(ms);
         last = ms;
       }
@@ -149,7 +161,7 @@ export function AmbientBackground({ reduced, theme }: { reduced: boolean; theme:
     resize();
     sync();
     window.addEventListener("resize", resize);
-    window.addEventListener("pointermove", move, { passive: true });
+    if (!still()) window.addEventListener("pointermove", move, { passive: true });
     document.addEventListener("visibilitychange", sync);
     systemReduced.addEventListener("change", sync);
     return () => {
@@ -163,7 +175,7 @@ export function AmbientBackground({ reduced, theme }: { reduced: boolean; theme:
       gl.deleteShader(vs);
       gl.deleteShader(fs);
     };
-  }, [reduced, theme]);
+  }, [reduced, theme, effects, paused, appearance]);
   return (
     <div className="ambient" aria-hidden="true">
       <canvas ref={ref} />

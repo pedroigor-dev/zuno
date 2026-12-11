@@ -3,7 +3,11 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { decodeWorkspace, initialWorkspace, type Preferences } from "@/lib/model";
 import { configureSounds, unlockSounds } from "@/lib/sounds";
 
-const Experience = createContext({ appearance: "dark" as "light" | "dark", reducedMotion: false });
+const Experience = createContext({
+  appearance: "dark" as "light" | "dark",
+  reducedMotion: false,
+  effects: "balanced" as Preferences["effects"],
+});
 export const useExperience = () => useContext(Experience);
 
 export function ExperienceProvider({ children }: { children: ReactNode }) {
@@ -50,10 +54,13 @@ export function ExperienceProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     root.dataset.appearance = appearance;
     root.dataset.motion = reducedMotion ? "reduced" : "full";
+    root.dataset.effects = preferences.effects;
     root.style.setProperty("--chat-font-size", `${preferences.fontSize}px`);
     configureSounds(preferences);
   }, [preferences, appearance, reducedMotion]);
   return (
-    <Experience.Provider value={{ appearance, reducedMotion }}>{children}</Experience.Provider>
+    <Experience.Provider value={{ appearance, reducedMotion, effects: preferences.effects }}>
+      {children}
+    </Experience.Provider>
   );
 }

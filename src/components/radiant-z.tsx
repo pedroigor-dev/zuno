@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { glTones, zSvg, type Theme } from "@/lib/z-art";
+import { useExperience } from "./experience-provider";
 
 const vertex = `attribute vec2 position; varying vec2 v; void main(){ v = position*.5+.5; gl_Position = vec4(position, 0., 1.); }`;
 
@@ -126,6 +127,8 @@ export function RadiantZ({
   const ref = useRef<HTMLCanvasElement>(null);
   const [fallback, setFallback] = useState(false);
   const [cx, cy] = center;
+  const { reducedMotion, effects } = useExperience();
+  reduced = reduced || reducedMotion || effects === "minimal";
 
   useEffect(() => {
     const canvas = ref.current;
@@ -136,6 +139,7 @@ export function RadiantZ({
       premultipliedAlpha: true,
       antialias: false,
       alpha: true,
+      powerPreference: "low-power",
     });
     if (!gl) {
       setFallback(true);
@@ -144,6 +148,8 @@ export function RadiantZ({
     let disposed = false;
     let frame = 0;
     let visible = true;
+    let ready = false;
+    let lastDraw = 0;
     const cleanups: (() => void)[] = [];
 
     const compile = (type: number, source: string) => {
@@ -216,9 +222,14 @@ export function RadiantZ({
       ty = cy,
       hz = 1,
       thz = 1;
+    let bounds = canvas.getBoundingClientRect();
     const resize = () => {
-      const box = canvas.getBoundingClientRect();
-      const dpr = Math.min(devicePixelRatio || 1, 1.75);
+      const box = (bounds = canvas.getBoundingClientRect());
+      const dpr = Math.min(
+        devicePixelRatio || 1,
+        1.25,
+        Math.sqrt(600000 / Math.max(1, box.width * box.height)),
+      );
       canvas.width = Math.max(1, Math.round(box.width * dpr));
       canvas.height = Math.max(1, Math.round(box.height * dpr));
       gl.viewport(0, 0, canvas.width, canvas.height);
@@ -246,9 +257,20 @@ export function RadiantZ({
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     };
     const loop = (now: number) => {
-      if (disposed) return;
-      if (visible && !document.hidden) draw(now);
+      frame = 0;
+      if (disposed || !visible || document.hidden || still) return;
+      if (now - lastDraw >= 1000 / 24) {
+        draw(now);
+        lastDraw = now;
+      }
       frame = requestAnimationFrame(loop);
+    };
+    const sync = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (!ready || disposed || !visible || document.hidden) return;
+      if (still) draw(performance.now());
+      else frame = requestAnimationFrame(loop);
     };
 
     loadArt(theme)
@@ -256,21 +278,26 @@ export function RadiantZ({
         if (disposed) return;
         makeTexture(0, sharp);
         makeTexture(1, glow);
+        ready = true;
         resize();
-        if (still) draw(performance.now());
-        else frame = requestAnimationFrame(loop);
+        sync();
       })
-      .catch(() => setFallback(true));
+      .catch(() => {
+        if (!disposed) setFallback(true);
+      });
 
     const ro = new ResizeObserver(() => {
       resize();
-      if (still) draw(performance.now());
+      if (still && ready) draw(performance.now());
     });
     ro.observe(canvas);
-    const io = new IntersectionObserver(([entry]) => (visible = entry.isIntersecting));
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
     io.observe(canvas);
     const move = (e: PointerEvent) => {
-      const b = canvas.getBoundingClientRect();
+      const b = bounds;
       tx = (e.clientX - b.left) / b.width;
       ty = (e.clientY - b.top) / b.height;
       const inside = tx > -0.2 && tx < 1.2 && ty > -0.2 && ty < 1.2;
@@ -281,6 +308,7 @@ export function RadiantZ({
       }
     };
     if (!still) window.addEventListener("pointermove", move, { passive: true });
+    document.addEventListener("visibilitychange", sync);
 
     return () => {
       disposed = true;
@@ -288,6 +316,7 @@ export function RadiantZ({
       ro.disconnect();
       io.disconnect();
       window.removeEventListener("pointermove", move);
+      document.removeEventListener("visibilitychange", sync);
       cleanups.forEach((fn) => fn());
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);

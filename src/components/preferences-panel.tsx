@@ -280,6 +280,21 @@ export function PreferencesPanel({
           )}
           {section === "accessibility" && (
             <div className="form-stack">
+              <label className="field-label">
+                Efeitos visuais
+                <select
+                  value={value.effects}
+                  onChange={(e) => set("effects", e.target.value as Preferences["effects"])}
+                >
+                  <option value="balanced">Equilibrado — prioriza desenho e código</option>
+                  <option value="full">Animado — mantém os efeitos no Studio</option>
+                  <option value="minimal">Econômico — menos efeitos e transparência</option>
+                </select>
+              </label>
+              <p className="settings-note">
+                O modo equilibrado mantém a identidade visual e pausa os fundos animados durante o
+                trabalho no Studio.
+              </p>
               {toggle(
                 "reducedMotion",
                 "Reduzir movimento",

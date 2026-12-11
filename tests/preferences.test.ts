@@ -18,6 +18,7 @@ test("old workspaces keep their messages and receive safe appearance/audio defau
   assert.equal(restored.preferences.name, "Pedro");
   assert.equal(restored.preferences.theme, "ocean");
   assert.equal(restored.preferences.appearance, "dark");
+  assert.equal(restored.preferences.effects, "balanced");
   assert.equal(restored.preferences.soundVolume, 25);
   assert.deepEqual(restored.messages, old.messages);
 });
@@ -29,6 +30,7 @@ test("invalid stored preferences cannot force extreme volume/font or enable quie
       preferences: {
         ...initialWorkspace.preferences,
         appearance: "invalid",
+        effects: "invalid",
         soundVolume: 900,
         fontSize: -1,
         quiet: "false",
@@ -37,6 +39,7 @@ test("invalid stored preferences cannot force extreme volume/font or enable quie
     }),
   )!;
   assert.equal(result.preferences.appearance, "dark");
+  assert.equal(result.preferences.effects, "balanced");
   assert.equal(result.preferences.soundVolume, 100);
   assert.equal(result.preferences.fontSize, 14);
   assert.equal(result.preferences.quiet, false);

@@ -7,3 +7,4 @@ out/
 tmp/
 test-results/
 playwright-report/
+.github/modernize/

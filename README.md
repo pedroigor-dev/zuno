@@ -1,128 +1,132 @@
 <div align="center">
-  <img src="public/zuno-mascot.png" width="150" alt="Zuno: uma pedrinha lilás sorridente com um broto elétrico" />
-  <h1>zuno.</h1>
-  <p><strong>Seu universo de conexões.</strong></p>
-  <p>Comunidades, boas conversas e um espaço com a sua cara.</p>
-  <p>Next.js · React · TypeScript · WebGL · Motion</p>
+  <img src="public/zuno-mascot.png" width="120" alt="Mascote Zuno" />
+  <h1>zuno. studio</h1>
+  <p><strong>Pense junto. Desenhe a ideia. Construa com código.</strong></p>
+  <p>Uma bancada colaborativa para pessoas que desenvolvem software.</p>
+  <p>Next.js · TypeScript · CodeMirror · Socket.IO · WebGL</p>
+  <p><a href="https://github.com/pedroigor-dev/zuno-backend">Backend NestJS + PostgreSQL</a></p>
 </div>
 
-![Interface desktop do Zuno](docs/screenshots/desktop.jpg)
+![Sala do Zuno Studio](docs/screenshots/studio-room.jpg)
 
-## A primeira órbita
+## Uma conversa com espaço para construir
 
-Zuno é um protótipo de uma plataforma de comunidades que funciona no navegador. A estrutura segue o Discord (barra de comunidades, canais, conversa e membros por cargo) com um visual cinematográfico: abertura com o Z radiante se materializando, um Z em WebGL com distorção de onda de calor, aberração cromática e rastros de luz, fundo de nebulosa em shader, painéis de glassmorphism com bisel e brilho que segue o cursor, e um mascote interativo.
+O Studio reúne desafios guiados, um quadro de desenho, um editor de código, decisões técnicas e conversa na mesma sala. A proposta é praticar raciocínio em grupo: desenhar o fluxo antes da implementação, discutir alternativas e registrar por que uma solução foi escolhida.
 
-![Abertura do Zuno](docs/screenshots/intro.jpg)
+Este repositório contém o **frontend**. A API está no repositório separado [zuno-backend](https://github.com/pedroigor-dev/zuno-backend). As salas do Studio usam comunicação real por WebSocket e persistência no PostgreSQL.
 
-**Esta versão é um frontend com persistência local.** As mensagens e comunidades criadas ficam no navegador. Não há autenticação, comunicação entre pessoas, servidor de mensagens ou chamadas de voz. Os participantes e as comunidades iniciais são dados de demonstração, identificados na interface.
+![Catálogo de desafios](docs/screenshots/studio-lobby.jpg)
 
-## O que você pode experimentar
+## O que funciona
 
-- Navegar entre comunidades e canais de conversa.
-- Criar comunidades e canais, com validação de nomes duplicados.
-- Enviar mensagens com emojis e imagens locais de até 750 KB.
-- Responder, copiar, editar e excluir as próprias mensagens.
-- Adicionar e remover reações sem alterar a contagem dos participantes de exemplo.
-- Encontrar canais e mensagens pela busca ou pelo atalho `Ctrl/Cmd + K`.
-- Explorar comunidades por assunto e adicioná-las à navegação.
-- Personalizar nome, status, atmosfera e densidade das mensagens.
-- Desativar movimento, além do respeito à preferência do sistema operacional.
-- Fazer o pequeno Zuno pular com um clique.
+| Recurso                    | Comportamento nesta versão                                                    |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| Salas por convite          | Criar uma bancada, copiar o link e entrar com um nome                         |
+| Quadro colaborativo        | Retângulos, setas, desenho livre, notas, mover e excluir elementos            |
+| Compartilhamento do quadro | Cada gesto é enviado ao soltar o ponteiro; exportação em SVG                  |
+| Código                     | Editor TypeScript, JavaScript e Python; compartilhamento explícito e download |
+| Conflitos                  | Código e decisões preservam o rascunho quando outra pessoa salva antes        |
+| Conversa e presença        | Mensagens e participantes conectados atualizados em tempo real                |
+| Desafios                   | Encurtador de URLs, two sum, rate limiter e uma bancada livre                 |
+| Decisões e checklist       | Anotações compartilhadas e progresso marcado pelo próprio grupo               |
+| Histórico local            | Os últimos convites ficam neste navegador para facilitar o retorno            |
 
-O armazenamento usa `localStorage`, com sincronização de alterações entre abas da mesma origem. Essa sincronização usa o último estado gravado; não é um protocolo de colaboração e pode sobrescrever alterações simultâneas. Quando o navegador não permite salvar ou atinge sua cota, a interface exibe um aviso.
+**Não há execução de código nem correção automática de desafios.** O editor é uma área para escrever e revisar. O checklist não certifica que uma solução está correta.
 
-## Explore novos mundos
+## Rodar na sua máquina
 
-![Exploração de comunidades](docs/screenshots/explore.jpg)
+Requisitos: **Node.js 24**, npm e Docker com Compose. Mantenha os dois projetos lado a lado:
 
-<details>
-  <summary>Ver a interface no celular</summary>
-  <br />
-  <img src="docs/screenshots/mobile.jpg" width="320" alt="Conversa do Zuno em uma tela de 390 pixels, com navegação recolhida" />
-</details>
+```text
+C:/source/
+  zuno/             frontend
+  zuno-backend/     API, testes e infraestrutura
+```
 
-## Rodar localmente
-
-Requisito: Node.js 22.9 ou superior. A versão foi verificada com Node.js 24.
+Primeiro, na pasta do backend:
 
 ```sh
-cd C:/source/zuno
+docker compose up -d --build
+```
+
+Depois, nesta pasta:
+
+```sh
 npm ci
 npm run dev
 ```
 
-Abra [localhost:3001](http://localhost:3001). Não é necessário configurar chaves, contas externas ou variáveis de ambiente.
+Abra [localhost:3001/studio](http://localhost:3001/studio). A API fica em `http://localhost:3002` e seu health check em `/health`. O banco usa um volume Docker persistente e a porta local `5433`.
 
-Para executar a compilação de produção, encerre o servidor de desenvolvimento antes de iniciar outro processo na mesma porta:
+O frontend usa a API local por padrão. Para outro endereço, crie `.env.local` a partir de `.env.example` e configure `NEXT_PUBLIC_STUDIO_API_URL` **antes do build**. Configure também `WEB_ORIGINS` na API. Fora de localhost, use HTTPS/WSS e endereços acessíveis aos participantes; um convite com localhost só funciona na própria máquina.
 
 ```sh
 npm run build
 npm start
 ```
 
-## Estrutura
+Encerre o servidor de desenvolvimento antes de iniciar a versão de produção na mesma porta. Instruções para executar a API diretamente com Node e para o fallback SQLite estão no README do backend.
 
-```text
-src/
-  app/                       Página, metadados e estilos responsivos
-  components/
-    zuno-app.tsx             Navegação, formulários e composição das telas
-    message-item.tsx        Mensagem, reações e ações contextualizadas
-    welcome-banner.tsx      Banner da comunidade com o Z radiante e início do canal
-    radiant-z.tsx           Z em WebGL: onda de calor, aberração cromática, brilho e rastros
-    brand-mark.tsx          Logo com distorção SVG animada
-    splash.tsx              Abertura cinematográfica (uma vez por sessão, pulável)
-    ambient-background.tsx  Shader de nebulosa, estrelas e horizonte planetário
-    mascot.tsx              Mascote com animação e interação
-    modal.tsx               Dialog nativo com retorno de foco
-    avatar.tsx              Avatares ilustrados em SVG
-  hooks/
-    use-workspace.ts        Persistência, hidratação e sincronização entre abas
-  lib/
-    model.ts                Tipos, dados iniciais e transformações do estado
-    z-art.ts                Desenho do Z e paletas das atmosferas
-tests/
-  model.test.ts             Reações, normalização e recuperação do estado
-docs/
-  screenshots/              Capturas reais do protótipo
-```
+## Arquitetura
 
 ```mermaid
 flowchart LR
-    User[Pessoa no navegador] --> UI[Interface React]
-    UI --> State[Estado tipado do workspace]
-    State --> Hook[useWorkspace]
-    Hook --> Storage[(localStorage)]
-    Storage -. Evento storage .-> Other[Outras abas da mesma origem]
-    UI --> Motion[Motion e parallax]
-    UI --> GL[Fundo WebGL]
-    Preferences[Preferência de movimento reduzido] --> Motion
-    Preferences --> GL
+    A[Participante A · Next.js] -->|HTTP · criar sala| API[NestJS API]
+    A <-->|Socket.IO| GW[RoomGateway]
+    B[Participante B · Next.js] <-->|Socket.IO| GW
+    GW --> Service[RoomService · validação e versões]
+    API --> Service
+    Service --> Store[RoomStore · compare-and-swap]
+    Store --> PG[(PostgreSQL · Docker)]
 ```
 
-## Decisões de implementação
+O frontend mantém rascunhos de código e decisões durante a sessão. Ao compartilhar, envia a versão de origem. A API rejeita alterações obsoletas e devolve o estado atual para comparação. Cada elemento do quadro tem sua própria versão, permitindo adicionar elementos distintos simultaneamente.
 
-**Efeitos sem comprometer a conversa.** A nebulosa renderiza em resolução reduzida a cerca de 30 quadros por segundo e pausa com a aba oculta. O Z do hero só anima enquanto está visível na tela. Com "Reduzir movimento" (ou a preferência do sistema), tudo vira um quadro estático e a abertura é pulada. Sem WebGL, o Z cai para um SVG e o fundo para CSS.
+Os snapshots possuem uma revisão crescente: mensagens atrasadas não fazem a interface voltar a uma versão anterior. O cliente não enfileira alterações offline; informa a desconexão e mantém os rascunhos na sessão para revisão após reconectar.
 
-**Tipografia e imagens locais.** Inter Tight (interface), Instrument Serif itálico (destaques) e JetBrains Mono (rótulos) ficam em `src/app/fonts`. Os avatares são SVGs próprios, e o mascote fica em `public`. A interface não depende de serviços de imagens ou fontes em tempo de execução.
+```text
+shared/studio.ts                 Contratos Zod e catálogo de desafios
+src/app/studio/                 Rotas, metadados e estilos do Studio
+src/components/studio/          Lobby, sala e quadro SVG
+src/hooks/use-studio-room.ts    Conexão, presença, snapshots e confirmação
+src/lib/studio-client.ts        HTTP e convites recentes
+src/lib/board-geometry.ts       Limites geométricos das notas e dos traços
+tests/                         Testes do estado local e geometria
+docs/screenshots/              Capturas reais da aplicação
+```
 
-**Acessibilidade.** Botões com nomes acessíveis, foco visível, navegação por teclado, diálogo nativo, link para pular a navegação, estados de reação com `aria-pressed` e respeito a `prefers-reduced-motion`. Isso não substitui uma auditoria completa com leitores de tela.
+`shared/studio.ts` é a cópia versionada do contrato do backend. Para atualizar após uma mudança na API, use `npm run contract:sync`; para conferir os dois checkouts locais, `npm run contract:check`. Alterações de protocolo devem ser coordenadas entre os dois repositórios.
 
-**Escopo explícito.** As salas de voz são uma apresentação visual de um recurso futuro. Nenhuma permissão de microfone é solicitada. O protótipo não deve receber informações sensíveis.
+## Identidade visual e comunidades
+
+O Studio preserva a identidade do Zuno: vidro escuro, brilho violeta, tipografia local, nebulosa WebGL e o mascote. A rota `/` mantém o protótipo anterior de comunidades e dá acesso ao Studio pela navegação.
+
+**As comunidades da rota inicial continuam locais e demonstrativas.** Elas não usam a API das salas do Studio. Voz, vídeo, contas, cargos e moderação ainda não estão implementados. A documentação da primeira versão foi preservada em [Protótipo de comunidades](docs/community-prototype.md).
+
+<details>
+  <summary>Studio no celular</summary>
+  <br />
+  <img src="docs/screenshots/studio-mobile.jpg" width="320" alt="Zuno Studio no celular" />
+</details>
 
 ## Verificação
 
 ```sh
-npm run typecheck
 npm test
 npm run build
-npm run format:check
+npm run typecheck
 ```
 
-Cinco testes automatizados cobrem transformações de reações, preservação do estado original, normalização dos canais e rejeição de dados locais inválidos. Os fluxos de mensagens, edição, busca, criação de canais/comunidades, filtro, participação e preferências também foram exercitados no navegador.
+Os testes cobrem transformações do estado local e regressões na geometria do quadro. A API possui testes de integração separados com clientes Socket.IO reais, executados em SQLite e PostgreSQL: convites inválidos, concorrência, repetição de operações, isolamento de salas, limites de conteúdo e persistência após reinício.
 
-Layouts conferidos em 1440 × 900, 830 × 680 e 390 × 844. A checagem no celular não encontrou overflow horizontal. As capturas acima registram essa primeira versão.
+A verificação manual no navegador incluiu criação e entrada na sala, duas sessões simultâneas, quadro, compartilhamento de código, conflito entre editores e conversa. Os modelos de GitHub Actions ficam em `docs/ci.yml` nos dois repositórios. Ainda não estão ativos: a conexão GitHub atual não possui permissão `workflow`. Para ativá-los, publique os arquivos em `.github/workflows/ci.yml` usando uma conexão com essa permissão.
 
-## Próxima etapa do produto
+## Limites conhecidos
 
-Para que duas pessoas conversem de verdade, será necessário implementar autenticação, permissões de membros/canais, banco de dados, mensagens via WebSocket, armazenamento de anexos e controles de abuso. Voz e vídeo exigirão uma camada própria de comunicação, como WebRTC. Esses recursos ainda não fazem parte desta entrega.
+- O link concede leitura e edição; nomes são apelidos, sem identidade verificada, papéis ou revogação de convite. Não use salas para segredos ou dados sensíveis.
+- Rascunhos não compartilhados ficam em memória e podem se perder ao fechar a sessão. A interface avisa antes de sair e permite baixar o código.
+- O Studio foi implementado para uma instância da API. Distribuir presença e eventos entre instâncias exige um adaptador e controles adicionais.
+- Há limites de 200 elementos, 500 pontos por traço, 200 mensagens recentes e conteúdo de código até 40 mil caracteres.
+- Não há CRDT, cursores remotos, desfazer/refazer, avaliação automática ou sandbox de execução nesta etapa.
+
+O próximo passo funcional é avaliar o uso das salas com pequenos grupos antes de adicionar autenticação e execução isolada de código.

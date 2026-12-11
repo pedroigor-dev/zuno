@@ -247,7 +247,12 @@ function RoomWorkspace({ roomId, token, name }: { roomId: string; token: string;
           ))}
           <small>{people.length}</small>
         </div>
-        <button className="studio-primary invite-button" onClick={invite} disabled={!room}>
+        <button
+          className="studio-primary invite-button"
+          onClick={invite}
+          disabled={!room}
+          aria-label="Convidar para a sala"
+        >
           <Share2 size={16} />
           <span>Convidar</span>
         </button>

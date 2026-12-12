@@ -8,6 +8,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { Modal } from "../modal";
 import { Code2, LogOut, ShieldCheck } from "lucide-react";
 import { API_URL } from "@/lib/studio-client";
 
@@ -47,7 +48,14 @@ export function StudioAuthProvider({ children }: { children: ReactNode }) {
     void refresh();
     const focus = () => void refresh();
     window.addEventListener("focus", focus);
-    return () => window.removeEventListener("focus", focus);
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) void refresh();
+    };
+    window.addEventListener("pageshow", restore);
+    return () => {
+      window.removeEventListener("focus", focus);
+      window.removeEventListener("pageshow", restore);
+    };
   }, [refresh]);
   useEffect(() => {
     if (!error) return;
@@ -64,7 +72,13 @@ export function StudioAuthProvider({ children }: { children: ReactNode }) {
   return <Context.Provider value={{ account, refresh, error }}>{children}</Context.Provider>;
 }
 export const useStudioAuth = () => useContext(Context);
-export function StudioAuthGate({ children }: { children: ReactNode }) {
+export function StudioAuthGate({
+  children,
+  login = false,
+}: {
+  children: ReactNode;
+  login?: boolean;
+}) {
   const { account, refresh, error } = useStudioAuth();
   const [busy, setBusy] = useState(false),
     [failure, setFailure] = useState("");
@@ -90,18 +104,26 @@ export function StudioAuthGate({ children }: { children: ReactNode }) {
       <div className="auth-emblem">
         <ShieldCheck size={30} />
       </div>
-      <span className="studio-eyebrow">SUA BANCADA, SUA CONTA</span>
-      <h1>{error ? "Vamos reconectar sua bancada." : "Entre para construir junto."}</h1>
+      <span className="studio-eyebrow">{login ? "ZUNO" : "SUA BANCADA, SUA CONTA"}</span>
+      <h1>
+        {error
+          ? "Vamos reconectar sua bancada."
+          : login
+            ? "Entrar no Zuno"
+            : "Entre para construir junto."}
+      </h1>
       <p>
-        Seu quadro, código e tarefas na mesma sala. Use sua conta GitHub para entrar e executar seus
-        experimentos.
+        {login
+          ? "Entre para acessar suas comunidades, conversas e salas do Studio."
+          : "Seu quadro, código e tarefas na mesma sala. Entre para continuar."}
       </p>
       {account?.options.github && (
         <button
           className="studio-primary"
           onClick={() => {
-            const returnTo =
-              window.location.pathname === "/"
+            const returnTo = login
+              ? "/"
+              : window.location.pathname === "/"
                 ? "/?studio=open" + window.location.hash
                 : window.location.pathname + window.location.hash;
             window.location.assign(
@@ -132,32 +154,93 @@ export function StudioAuthGate({ children }: { children: ReactNode }) {
     </section>
   );
 }
-export function StudioAccount() {
+export function LogoutButton({
+  compact = false,
+  dirty = false,
+}: {
+  compact?: boolean;
+  dirty?: boolean;
+}) {
   const { account, refresh } = useStudioAuth();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  if (!account?.user) return null;
+  async function logout() {
+    if (busy || dirty) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`${API_URL}/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) throw new Error();
+      window.location.replace("/login");
+      void refresh();
+    } catch {
+      setError("Não foi possível confirmar a saída. Verifique sua conexão e tente novamente.");
+      setBusy(false);
+    }
+  }
+  const close = () => {
+    if (!busy) setOpen(false);
+  };
+  return (
+    <>
+      <button
+        type="button"
+        className={compact ? undefined : "logout-action"}
+        aria-label="Sair do Zuno"
+        title="Sair do Zuno"
+        onClick={() => {
+          setError("");
+          setOpen(true);
+        }}
+      >
+        <LogOut size={compact ? 16 : 18} />
+        {!compact && "Sair do Zuno"}
+      </button>
+      {open && (
+        <Modal title="Sair do Zuno?" onClose={close}>
+          <p className="muted">
+            {dirty
+              ? "Salve ou redefina as alterações nas configurações antes de sair."
+              : "Sua sessão neste navegador será encerrada. Se estiver em uma chamada, você será desconectado."}
+          </p>
+          {error && (
+            <p role="alert" className="form-error">
+              {error}
+            </p>
+          )}
+          <div className="community-actions-row logout-actions">
+            <button type="button" className="button subtle" disabled={busy} onClick={close}>
+              {dirty ? "Voltar às configurações" : "Cancelar"}
+            </button>
+            {!dirty && (
+              <button
+                type="button"
+                className="button logout-confirm"
+                disabled={busy}
+                onClick={logout}
+              >
+                {busy ? "Saindo…" : "Sair"}
+              </button>
+            )}
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+export function StudioAccount() {
+  const { account } = useStudioAuth();
   if (!account?.user) return null;
   return (
     <div className="studio-account">
       <span title={account.user.name}>{account.user.name}</span>
-      <button
-        aria-label="Sair da conta"
-        title="Sair da conta"
-        onClick={async () => {
-          try {
-            const r = await fetch(`${API_URL}/auth/logout`, {
-              method: "POST",
-              credentials: "include",
-            });
-            if (!r.ok) throw new Error();
-            await refresh();
-          } catch {
-            setError("Não foi possível sair. Tente novamente.");
-          }
-        }}
-      >
-        <LogOut size={16} />
-      </button>
-      {error && <small role="alert">{error}</small>}
+      <LogoutButton compact />
     </div>
   );
 }

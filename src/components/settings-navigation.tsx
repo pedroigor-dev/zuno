@@ -8,12 +8,14 @@ export function SettingsNavigation({
   active,
   select,
   identity,
+  footer,
 }: {
   label: string;
   items: { id: string; name: string; Icon: LucideIcon; group: string; keywords?: string }[];
   active: string;
   select: (id: string) => void;
   identity: ReactNode;
+  footer?: ReactNode;
 }) {
   const [filter, setFilter] = useState("");
   const normalize = (s: string) =>
@@ -80,6 +82,7 @@ export function SettingsNavigation({
           </button>
         </div>
       ))}
+      {footer}
     </nav>
   );
 }

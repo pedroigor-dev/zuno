@@ -685,3 +685,57 @@
 .modal-settings .community-member-list .community-actions-row:empty {
   display: none;
 }
+.login-page {
+  height: 100dvh;
+  overflow: auto;
+  background: var(--bg);
+  color: var(--ink);
+}
+.login-page .studio-auth-gate {
+  height: auto;
+  min-height: 100%;
+}
+.modal-settings .settings-exit:has(button) {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.modal-settings .logout-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 8px;
+  color: #ff7887;
+  font-weight: 600;
+}
+.modal-settings .settings-links .logout-action:hover,
+.modal-settings .mobile-exit .logout-action:hover {
+  background: #fa43581c;
+  color: #ff8595;
+}
+[data-appearance="light"] .modal-settings .logout-action.logout-action {
+  color: #b21b37;
+}
+.logout-actions {
+  margin-top: 24px;
+  justify-content: flex-end;
+}
+.modal .logout-actions .logout-confirm {
+  background: #c52843;
+  color: white;
+}
+.modal .logout-actions .logout-confirm:hover {
+  background: #a51e36;
+}
+.mobile-exit {
+  display: none;
+}
+@media (max-width: 650px) {
+  .mobile-exit:has(button) {
+    display: block;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+}

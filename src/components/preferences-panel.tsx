@@ -1,4 +1,5 @@
 "use client";
+import { LogoutButton } from "./studio/studio-auth";
 import { SettingsNavigation } from "./settings-navigation";
 import { useProfile } from "./profile-provider";
 import { ParticipantAvatar } from "./participant-avatar";
@@ -158,6 +159,11 @@ export function PreferencesPanel({
         <div className="preferences-layout">
           <SettingsNavigation
             label="Categorias de configurações"
+            footer={
+              <div className="settings-exit">
+                <LogoutButton dirty={dirty} />
+              </div>
+            }
             active={section}
             select={setSection}
             identity={
@@ -206,6 +212,9 @@ export function PreferencesPanel({
                     onChange={(e) => set("status", e.target.value)}
                   />
                 </label>
+                <div className="mobile-exit">
+                  <LogoutButton dirty={dirty} />
+                </div>
               </div>
             )}
             {section === "appearance" && (

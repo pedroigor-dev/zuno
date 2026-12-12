@@ -97,14 +97,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.studio-account button {
+.studio-account > button {
   border: 0;
   color: inherit;
   background: transparent;
   padding: 7px;
   border-radius: 7px;
 }
-.studio-account button:hover {
+.studio-account > button:hover {
   background: #ffffff10;
 }
 .execution-quota {

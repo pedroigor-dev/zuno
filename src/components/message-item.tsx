@@ -3,9 +3,12 @@ import { motion } from "motion/react";
 import { Copy, Reply, Settings2, Smile, Trash2 } from "lucide-react";
 import { Avatar } from "./avatar";
 import { ParticipantAvatar } from "./participant-avatar";
-import type { Message } from "@/lib/model";
+import { CommunityImage, CommunityText } from "./community-media";
+import type { CommunityAsset, Message } from "@/lib/model";
 type Props = {
   message: Message;
+  emojis?: CommunityAsset[];
+  canModerate?: boolean;
   highlighted: boolean;
   onReact: (id: string, emoji: string) => void;
   onCopy: (content: string) => void;
@@ -15,6 +18,8 @@ type Props = {
 };
 export function MessageItem({
   message,
+  emojis,
+  canModerate,
   highlighted,
   onReact,
   onCopy,
@@ -61,7 +66,19 @@ export function MessageItem({
             {message.reply}
           </div>
         )}
-        <p>{message.content}</p>
+        <p>
+          <CommunityText text={message.content} emojis={emojis} />
+        </p>
+        {message.attachment && (
+          <div className="community-chat-attachment">
+            <CommunityImage
+              asset={message.attachment}
+              alt={`Imagem de ${message.author}: ${message.attachment.name}`}
+              className="message-image"
+            />
+            {message.attachment.animated && <small>GIF · passe o mouse ou toque para animar</small>}
+          </div>
+        )}
         {message.image && (
           <a href={message.image} target="_blank" rel="noreferrer" className="message-image-link">
             <img
@@ -106,6 +123,15 @@ export function MessageItem({
         <button title="Copiar" aria-label="Copiar mensagem" onClick={() => onCopy(message.content)}>
           <Copy size={15} />
         </button>
+        {!message.own && canModerate && (
+          <button
+            title="Moderar mensagem"
+            aria-label="Excluir mensagem como moderador"
+            onClick={() => onDelete(message.id)}
+          >
+            <Trash2 size={15} />
+          </button>
+        )}
         {message.own && (
           <>
             <button title="Editar" aria-label="Editar mensagem" onClick={() => onEdit(message)}>

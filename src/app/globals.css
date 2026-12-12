@@ -1406,7 +1406,7 @@ kbd {
 button.member-row:hover {
   background: rgba(255, 255, 255, 0.05);
 }
-.member-row > span:not(.avatar):not(.mod-tag):not(.you-tag) {
+.member-row > span:not(.avatar):not(.participant-avatar):not(.mod-tag):not(.you-tag) {
   flex: 1;
   min-width: 0;
   display: flex;

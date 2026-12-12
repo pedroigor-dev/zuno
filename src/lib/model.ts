@@ -1,6 +1,14 @@
+export type CommunityAsset = { id: string; name: string; kind: string; animated: boolean };
+export type CommunityRole = { id: string; name: string; color: string; permissions: string[] };
 export type Channel = { id: string; name: string; description: string };
 export type Community = {
   shared?: boolean;
+  permissions?: string[];
+  roles?: CommunityRole[];
+  assignments?: { role_id: string; user_id: string }[];
+  icon?: CommunityAsset | null;
+  banner?: CommunityAsset | null;
+  emojis?: CommunityAsset[];
   ownerId?: string;
   participants?: {
     id: string;
@@ -27,6 +35,7 @@ export type Message = {
   time: string;
   own?: boolean;
   image?: string;
+  attachment?: CommunityAsset;
   reply?: string;
   reactions: Record<string, { count: number; selected: boolean }>;
 };

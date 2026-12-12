@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { archiveLocalCommunities } from "@/lib/archive-local-communities";
 import { decodeWorkspace, initialWorkspace, type Workspace } from "@/lib/model";
 
 const KEY = "zuno.workspace.v1";
@@ -18,7 +19,7 @@ export function useWorkspace() {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(KEY);
+      const raw = archiveLocalCommunities(localStorage);
       const saved = raw ? decodeWorkspace(raw, preservedStudios()) : null;
       if (saved) {
         current.current = saved;

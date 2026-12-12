@@ -2,7 +2,11 @@
 import { SidebarVoiceControls } from "./voice-controls";
 import { VoiceChannelMembers } from "./studio/voice-channel-members";
 import { useCommunities } from "@/hooks/use-communities";
-import { communityRequest } from "@/lib/community-client";
+import { CommunitySettings } from "./community-settings";
+import { CommunityImage, communityMediaUrl } from "./community-media";
+import dynamic from "next/dynamic";
+import type { CommunityAsset } from "@/lib/model";
+import { communityRequest, uploadCommunityMedia } from "@/lib/community-client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
@@ -60,6 +64,7 @@ import {
 } from "@/lib/model";
 
 type Dialog =
+  | "community-settings"
   | "space"
   | "channel"
   | "settings"
@@ -70,7 +75,10 @@ type Dialog =
   | "join"
   | "invite"
   | null;
-const emojis = ["💜", "✨", "🔥", "🪐", "👏", "🌱"];
+const CommunityEmojiPicker = dynamic(() => import("./community-emoji-picker"), {
+  ssr: false,
+  loading: () => <p>Carregando emojis…</p>,
+});
 
 export function ZunoApp() {
   const { workspace: localWorkspace, update, ready, storageError } = useWorkspace();
@@ -101,6 +109,8 @@ export function ZunoApp() {
   const [unread, setUnread] = useState(false);
   const [messageText, setMessageText] = useState("");
   const [attachment, setAttachment] = useState<string>();
+  const [sharedAttachment, setSharedAttachment] = useState<CommunityAsset>();
+  const attachmentScope = useRef("");
   const [reply, setReply] = useState<string>();
   const [editing, setEditing] = useState<string>();
   const [emojiOpen, setEmojiOpen] = useState(false);
@@ -134,6 +144,7 @@ export function ZunoApp() {
     workspace.communities.find((c) => c.id === communityId) ??
     workspace.communities[0] ??
     personalWorkspace;
+  attachmentScope.current = community.id + ":" + channelId;
   const channel = community.channels.find((c) => c.id === channelId) ?? community.channels[0];
   useEffect(() => {
     if (channel.id !== channelId) setChannelId(channel.id);
@@ -247,6 +258,7 @@ export function ZunoApp() {
     setEditing(undefined);
     setMessageText("");
     setAttachment(undefined);
+    setSharedAttachment(undefined);
   }
 
   function selectChannel(id: string) {
@@ -257,6 +269,7 @@ export function ZunoApp() {
     setEditing(undefined);
     setMessageText("");
     setAttachment(undefined);
+    setSharedAttachment(undefined);
   }
 
   async function submitMessage(event?: FormEvent) {
@@ -264,14 +277,21 @@ export function ZunoApp() {
     const content = messageText.trim();
     if ((!content && !attachment) || !ready || busy) return;
     if (community.shared) {
-      if (!content) return;
+      if (!content && !sharedAttachment) return;
       setBusy(true);
       try {
         const path = `/channels/${channel.id}/messages`;
         await shared.act(
           editing ? `${path}/${editing}` : path,
           editing ? "PATCH" : "POST",
-          editing ? { content } : { id: crypto.randomUUID(), content, reply: reply || "" },
+          editing
+            ? { content }
+            : {
+                id: crypto.randomUUID(),
+                content,
+                reply: reply || "",
+                attachmentId: sharedAttachment?.id,
+              },
         );
         scrollToNewest.current = true;
       } catch (e) {
@@ -314,6 +334,7 @@ export function ZunoApp() {
     playSound("message");
     setMessageText("");
     setAttachment(undefined);
+    setSharedAttachment(undefined);
     setReply(undefined);
     setEditing(undefined);
     setEmojiOpen(false);
@@ -416,9 +437,20 @@ export function ZunoApp() {
 
   async function attachImage(file?: File) {
     if (community.shared) {
-      setToast(
-        "Os canais compartilhados aceitam texto por enquanto. O upload de imagens do perfil já está disponível.",
-      );
+      if (!file || busy) return;
+      const scope = community.id + ":" + channelId;
+      setBusy(true);
+      try {
+        const asset = await uploadCommunityMedia(community.id, "attachment", file);
+        if (attachmentScope.current === scope) {
+          setSharedAttachment(asset);
+          setAttachment(communityMediaUrl(asset));
+        }
+      } catch (e) {
+        setToast((e as Error).message);
+      } finally {
+        setBusy(false);
+      }
       return;
     }
     if (!file) return;
@@ -503,7 +535,11 @@ export function ZunoApp() {
                   aria-label={item.name}
                   aria-current={community.id === item.id && view !== "explore" ? "page" : undefined}
                 >
-                  {item.initials || "ME"}
+                  {item.icon ? (
+                    <CommunityImage asset={item.icon} alt="" className="community-rail-image" />
+                  ) : (
+                    item.initials || "ME"
+                  )}
                 </button>
               ))}
             <button
@@ -552,7 +588,7 @@ export function ZunoApp() {
                 onAction={openDialog}
               />
               <div className="sidebar-scroll">
-                {community.shared && community.ownerId === account?.user?.id && (
+                {community.shared && community.permissions?.includes("inviteMembers") && (
                   <button
                     className="community-invite-button"
                     onClick={async () => {
@@ -588,7 +624,7 @@ export function ZunoApp() {
                 <ChannelCategory
                   title="Canais de texto"
                   onAdd={
-                    !community.shared || community.ownerId === account?.user?.id
+                    !community.shared || community.permissions?.includes("manageChannels")
                       ? () => openDialog("channel")
                       : undefined
                   }
@@ -725,7 +761,57 @@ export function ZunoApp() {
                     </button>
                   </div>
                 </div>
-                {view === "chat" ? (
+                {workspace.communities.length === 0 && ready ? (
+                  <section className="community-onboarding">
+                    <span className="community-onboarding-symbol">
+                      <Users size={38} />
+                    </span>
+                    <span className="eyebrow">A SUA TURMA COMEÇA AQUI</span>
+                    <h2>
+                      Um lugar para
+                      <br />
+                      <em>construir juntos.</em>
+                    </h2>
+                    <p>
+                      Crie uma comunidade, escolha um nome e convide seus amigos. Canais, mensagens
+                      e imagens ficam disponíveis para todas as contas participantes.
+                    </p>
+                    <div className="community-actions-row">
+                      <button className="button primary" onClick={() => openDialog("space")}>
+                        <Plus size={18} />
+                        Criar comunidade
+                      </button>
+                      <button className="button" onClick={() => openDialog("join")}>
+                        Tenho um convite
+                      </button>
+                    </div>
+                    {!account?.user && (
+                      <button className="button" onClick={() => setView("studio")}>
+                        Entrar na minha conta
+                      </button>
+                    )}
+                    <button
+                      className="community-archive-link"
+                      onClick={() => {
+                        const raw = localStorage.getItem("zuno.workspace.archive.before-shared.v1");
+                        if (!raw) {
+                          setToast("Não há comunidades antigas arquivadas neste navegador.");
+                          return;
+                        }
+                        const url = URL.createObjectURL(
+                          new Blob([raw], { type: "application/json" }),
+                        );
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = "zuno-comunidades-antigas.json";
+                        a.click();
+                        setTimeout(() => URL.revokeObjectURL(url), 1000);
+                      }}
+                    >
+                      Baixar cópia das comunidades locais antigas
+                    </button>
+                  </section>
+                ) : view === "chat" ? (
                   <>
                     <div className="conversation-scroll" ref={scrollRef}>
                       <ChannelStart channel={channel} theme={preferences.theme} />
@@ -755,6 +841,8 @@ export function ZunoApp() {
                         <AnimatePresence initial={false}>
                           {messages.map((message) => (
                             <MessageItem
+                              emojis={community.emojis}
+                              canModerate={community.permissions?.includes("manageMessages")}
                               key={message.id}
                               message={message}
                               highlighted={highlight === message.id}
@@ -821,24 +909,33 @@ export function ZunoApp() {
                           <button
                             className="icon-button"
                             aria-label="Remover imagem"
-                            onClick={() => setAttachment(undefined)}
+                            onClick={() => {
+                              setAttachment(undefined);
+                              setSharedAttachment(undefined);
+                            }}
                           >
                             <X size={16} />
                           </button>
                         </div>
                       )}
                       <form className="composer" onSubmit={submitMessage}>
-                        {!community.shared && (
+                        {
                           <button
                             type="button"
                             className="icon-button attach-button"
                             aria-label="Anexar imagem"
-                            onClick={() => fileRef.current?.click()}
-                            disabled={!!editing}
+                            onClick={() => {
+                              if (fileRef.current) {
+                                fileRef.current.accept =
+                                  "image/png,image/jpeg,image/webp,image/gif";
+                                fileRef.current.click();
+                              }
+                            }}
+                            disabled={!!editing || busy}
                           >
                             <Plus size={23} />
                           </button>
-                        )}
+                        }
                         <input
                           ref={fileRef}
                           type="file"
@@ -864,6 +961,23 @@ export function ZunoApp() {
                             }
                           }}
                         />
+                        {community.shared && (
+                          <button
+                            type="button"
+                            className="icon-button gif-button"
+                            aria-label="Enviar GIF"
+                            title="Enviar GIF do seu dispositivo"
+                            disabled={busy || !!editing}
+                            onClick={() => {
+                              if (fileRef.current) {
+                                fileRef.current.accept = "image/gif,image/webp";
+                                fileRef.current.click();
+                              }
+                            }}
+                          >
+                            GIF
+                          </button>
+                        )}
                         <div className="emoji-container">
                           <button
                             type="button"
@@ -875,29 +989,21 @@ export function ZunoApp() {
                             <Smile size={21} />
                           </button>
                           {emojiOpen && (
-                            <div className="emoji-picker">
-                              {emojis.map((emoji) => (
-                                <button
-                                  key={emoji}
-                                  type="button"
-                                  onClick={() => {
-                                    setMessageText((text) => text + emoji);
-                                    setEmojiOpen(false);
-                                    inputRef.current?.focus();
-                                  }}
-                                  aria-label={`Inserir ${emoji}`}
-                                >
-                                  {emoji}
-                                </button>
-                              ))}
-                            </div>
+                            <CommunityEmojiPicker
+                              emojis={community.emojis || []}
+                              onPick={(emoji) => {
+                                setMessageText((text) => text + emoji);
+                                setEmojiOpen(false);
+                                inputRef.current?.focus();
+                              }}
+                            />
                           )}
                         </div>
                         <button
                           className="send-button"
                           type="submit"
                           aria-label={editing ? "Salvar mensagem" : "Enviar mensagem"}
-                          disabled={!ready || (!messageText.trim() && !attachment)}
+                          disabled={!ready || busy || (!messageText.trim() && !attachment)}
                         >
                           {editing ? <Check size={19} /> : <Send size={19} />}
                         </button>
@@ -993,6 +1099,17 @@ export function ZunoApp() {
                         <ParticipantAvatar name={member.name} avatar={member.avatar} />
                         <span>
                           <strong>{member.name}</strong>
+                          {community.roles
+                            ?.filter((r) =>
+                              community.assignments?.some(
+                                (a) => a.role_id === r.id && a.user_id === member.id,
+                              ),
+                            )
+                            .map((r) => (
+                              <span key={r.id} className="role-badge" style={{ color: r.color }}>
+                                {r.name}
+                              </span>
+                            ))}
                           <small>
                             {member.id === community.ownerId
                               ? "Criador da comunidade"
@@ -1041,6 +1158,7 @@ export function ZunoApp() {
           <Modal
             title={
               {
+                "community-settings": "Configurações da comunidade",
                 space: "Um espaço com a sua cara",
                 channel: "Uma nova conversa",
                 settings: "Do seu jeito",
@@ -1053,8 +1171,15 @@ export function ZunoApp() {
               }[dialog]
             }
             onClose={() => setDialog(null)}
-            wide={dialog === "search" || dialog === "settings"}
+            wide={dialog === "search" || dialog === "settings" || dialog === "community-settings"}
           >
+            {dialog === "community-settings" && community.shared && (
+              <CommunitySettings
+                community={community}
+                userId={account?.user?.id}
+                onRefresh={shared.refresh}
+              />
+            )}
             {dialog === "invite" && (
               <div className="form-stack">
                 <p>
@@ -1170,7 +1295,23 @@ export function ZunoApp() {
                     ? "Salvo na sua conta e compartilhado com participantes por convite."
                     : "Canal privado, salvo neste navegador."}
                 </p>
-                <button type="submit" className="button primary" disabled={busy}>
+                {!account?.user && dialog === "space" && (
+                  <button
+                    className="button"
+                    type="button"
+                    onClick={() => {
+                      setDialog(null);
+                      setView("studio");
+                    }}
+                  >
+                    Entrar na minha conta
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="button primary"
+                  disabled={busy || (dialog === "space" && !account?.user)}
+                >
                   {dialog === "space" ? "Criar meu espaço" : "Criar canal"}
                   <Plus size={17} />
                 </button>

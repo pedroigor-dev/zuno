@@ -108,10 +108,6 @@ export function CommunitySettings({
             {name}
           </button>
         ))}
-        <p>
-          A sua comunidade.
-          <br />O seu jeito de criar.
-        </p>
       </nav>
       <section className="community-settings-content">
         <div className="community-section-heading">

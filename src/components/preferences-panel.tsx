@@ -83,7 +83,6 @@ export function PreferencesPanel({
     >
       <div className="preferences-layout">
         <nav className="preferences-nav" aria-label="Categorias de configurações">
-          <span className="eyebrow">SEU ZUNO</span>
           {sections.map(([id, label, Icon]) => (
             <button
               key={id}
@@ -95,11 +94,6 @@ export function PreferencesPanel({
               {label}
             </button>
           ))}
-          <p>
-            Seu ritmo.
-            <br />
-            Seu espaço.
-          </p>
         </nav>
         <div className="preferences-content">
           <h3>{sections.find((s) => s[0] === section)?.[1]}</h3>
@@ -130,7 +124,6 @@ export function PreferencesPanel({
           )}
           {section === "appearance" && (
             <div className="form-stack">
-              <p className="muted">A mesma órbita, em outra luz.</p>
               <fieldset className="theme-field">
                 <legend>Tema da interface</legend>
                 <p className="muted">

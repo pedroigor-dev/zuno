@@ -8,11 +8,13 @@ export function Modal({
   children,
   onClose,
   wide = false,
+  settings = false,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   wide?: boolean;
+  settings?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -33,7 +35,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className={`modal ${wide ? "modal-wide" : ""}`}
+      className={`modal ${wide ? "modal-wide" : ""} ${settings ? "modal-settings" : ""}`}
       onCancel={(event) => {
         // Let the owner decide whether closing is allowed (for example while saving).
         event.preventDefault();

@@ -1192,7 +1192,7 @@ export function ZunoApp() {
                 "community-settings": "Configurações da comunidade",
                 space: "Um espaço com a sua cara",
                 channel: "Uma nova conversa",
-                settings: "Do seu jeito",
+                settings: "Configurações",
                 search: "Encontre no seu universo",
                 notifications: "Suas novidades",
                 members: community.name,
@@ -1203,6 +1203,7 @@ export function ZunoApp() {
             }
             onClose={() => setDialog(null)}
             wide={dialog === "search" || dialog === "settings" || dialog === "community-settings"}
+            settings={dialog === "settings" || dialog === "community-settings"}
           >
             {dialog === "community-settings" && community.shared && (
               <CommunitySettings

@@ -1,0 +1,156 @@
+/* Settings have a dedicated workspace; other dialogs keep their compact layout. */
+.modal.modal-settings {
+  --settings-sidebar: 248px;
+  width: min(1760px, calc(100vw - 64px));
+  height: calc(100dvh - 64px);
+  max-width: none;
+  max-height: none;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bg) 95%, var(--accent) 5%);
+  backdrop-filter: none;
+}
+.modal-settings .modal-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+  min-height: 0;
+}
+.modal-settings .modal-heading {
+  flex: 0 0 auto;
+  align-items: center;
+  margin: 0;
+  min-height: 64px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.modal-settings .modal-heading h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.3px;
+}
+.modal-settings .preferences-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+}
+.modal-settings :is(.preferences-layout, .community-settings) {
+  display: grid;
+  grid-template-columns: var(--settings-sidebar) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.modal-settings :is(.preferences-nav, .community-settings > nav) {
+  padding: 28px 16px;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
+}
+.modal-settings :is(.preferences-nav, .community-settings > nav) button {
+  font-size: 15px;
+  min-height: 44px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.modal-settings :is(.preferences-content, .community-settings-content) {
+  width: 100%;
+  min-width: 0;
+  max-height: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 44px max(36px, calc((100% - 960px) / 2));
+}
+.modal-settings :is(.preferences-content h3, .community-section-heading h3) {
+  margin: 0 0 32px;
+  font-size: 28px;
+  letter-spacing: -0.8px;
+}
+.modal-settings .preferences-content .form-stack {
+  gap: 24px;
+}
+.modal-settings .preferences-footer {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 16px 36px 16px calc(var(--settings-sidebar) + 36px);
+}
+.modal-settings .voice-settings {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.modal-settings .voice-device-grid {
+  gap: 32px;
+}
+.modal-settings .voice-device-grid label {
+  font-size: 15px;
+}
+.modal-settings .voice-device-grid select {
+  min-height: 48px;
+}
+.modal-settings .voice-mic-test {
+  margin: 36px 0 24px;
+}
+.modal-settings .community-invite-button {
+  margin-left: 0;
+}
+@media (max-width: 900px) {
+  .modal.modal-settings {
+    --settings-sidebar: 210px;
+    width: calc(100vw - 24px);
+    height: calc(100dvh - 24px);
+  }
+  .modal-settings :is(.preferences-content, .community-settings-content) {
+    padding: 28px 24px;
+  }
+  .modal-settings .preferences-footer {
+    padding: 16px 24px;
+  }
+}
+@media (max-width: 650px) {
+  .modal.modal-settings {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    border: 0;
+  }
+  .modal-settings .modal-heading {
+    min-height: 56px;
+    padding: 10px 18px;
+  }
+  .modal-settings :is(.preferences-layout, .community-settings) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .modal-settings :is(.preferences-nav, .community-settings > nav) {
+    flex-direction: row;
+    padding: 10px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .modal-settings :is(.preferences-nav, .community-settings > nav) button {
+    white-space: nowrap;
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+  .modal-settings :is(.preferences-content, .community-settings-content) {
+    padding: 24px 18px;
+  }
+  .modal-settings :is(.preferences-content h3, .community-section-heading h3) {
+    font-size: 24px;
+    margin-bottom: 24px;
+  }
+  .modal-settings .preferences-footer {
+    padding: 12px 18px max(12px, env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+}

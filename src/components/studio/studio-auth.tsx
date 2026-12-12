@@ -9,12 +9,12 @@ import {
   type ReactNode,
 } from "react";
 import { Modal } from "../modal";
-import { Code2, LogOut, ShieldCheck } from "lucide-react";
+import { Code2, LogOut, ShieldCheck, PencilRuler } from "lucide-react";
 import { API_URL } from "@/lib/studio-client";
 
 type Account = {
   user: { id: string; name: string } | null;
-  options: { github: boolean; development: boolean };
+  options: { google: boolean; github: boolean; development: boolean };
   quota?: { used: number; limit: number; remaining: number; resetsAt: string };
 };
 const Context = createContext<{
@@ -99,8 +99,15 @@ export function StudioAuthGate({
     }
   }
   if (account?.user) return children;
+  function signIn(provider: "github" | "google") {
+    const { pathname, search, hash } = window.location;
+    const destination = pathname === "/login" ? "/" : pathname + search + hash;
+    window.location.assign(
+      `${API_URL}/auth/${provider}?returnTo=${encodeURIComponent(destination)}`,
+    );
+  }
   return (
-    <section className="studio-auth-gate">
+    <section className={login ? "studio-auth-gate login-gate" : "studio-auth-gate"}>
       <div className="auth-emblem">
         <ShieldCheck size={30} />
       </div>
@@ -117,34 +124,41 @@ export function StudioAuthGate({
           ? "Entre para acessar suas comunidades, conversas e salas do Studio."
           : "Seu quadro, código e tarefas na mesma sala. Entre para continuar."}
       </p>
-      {account?.options.github && (
-        <button
-          className="studio-primary"
-          onClick={() => {
-            const returnTo = login
-              ? "/"
-              : window.location.pathname === "/"
-                ? "/?studio=open" + window.location.hash
-                : window.location.pathname + window.location.hash;
-            window.location.assign(
-              `${API_URL}/auth/github?returnTo=${encodeURIComponent(returnTo)}`,
-            );
-          }}
-        >
-          <Code2 size={18} /> Entrar com GitHub
-        </button>
-      )}
+      <div className="entry-options">
+        {account?.options.google && (
+          <button type="button" className="auth-google" onClick={() => signIn("google")}>
+            Continuar com Google
+          </button>
+        )}
+        {account?.options.github && (
+          <button type="button" className="auth-github" onClick={() => signIn("github")}>
+            <Code2 size={18} />
+            Continuar com GitHub
+          </button>
+        )}
+        <a href="/visitante">
+          <PencilRuler size={18} />
+          Entrar como visitante
+        </a>
+      </div>
+      <small>
+        Como visitante, você pode desenhar e editar código nesta aba. Entre com uma conta para
+        colaborar ou executar código.
+      </small>
       {account?.options.development && (
         <>
           <button className="studio-primary" disabled={busy} onClick={localLogin}>
             {busy ? "Entrando…" : "Entrar no ambiente local"}
           </button>
-          <small>Sessão de desenvolvimento. No Zuno público, o acesso será pelo GitHub.</small>
+          <small>Sessão de desenvolvimento disponível apenas no ambiente local.</small>
         </>
       )}
-      {account && !account.options.github && !account.options.development && (
-        <p>O login ainda está sendo configurado. Volte em breve.</p>
-      )}
+      {account &&
+        !account.options.google &&
+        !account.options.github &&
+        !account.options.development && (
+          <p>O login ainda está sendo configurado. Volte em breve.</p>
+        )}
       {!account && !error && <p role="status">Conectando…</p>}
       {(error || failure) && (
         <p role="alert">

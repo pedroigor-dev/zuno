@@ -739,3 +739,51 @@
     padding-top: 12px;
   }
 }
+.studio-auth-gate.login-gate {
+  height: 100dvh;
+  min-height: 0;
+  overflow-y: auto;
+  justify-content: safe center;
+  gap: 16px;
+  color: var(--ink);
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      color-mix(in srgb, var(--a1) 22%, transparent),
+      transparent 66%
+    ),
+    var(--bg);
+}
+.studio-auth-gate .entry-options {
+  display: grid;
+  width: min(100%, 340px);
+  gap: 12px;
+  flex-shrink: 0;
+}
+.entry-options :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  border-radius: 14px;
+  font-weight: 650;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  text-decoration: none;
+}
+.entry-options .auth-google {
+  background: white;
+  color: #202124;
+  border-color: #aaa;
+}
+.entry-options .auth-github {
+  background: #242830;
+  color: white;
+}
+.entry-options :is(button, a):hover {
+  box-shadow: 0 0 0 2px var(--a1);
+}
+.studio-auth-gate > * {
+  flex-shrink: 0;
+}

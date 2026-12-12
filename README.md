@@ -109,9 +109,9 @@ docs/screenshots/              Capturas reais da aplicação
 
 ## Identidade visual e comunidades
 
-O Studio preserva a identidade do Zuno: vidro escuro, brilho violeta, tipografia local, nebulosa WebGL e o mascote. A rota `/` mantém o protótipo anterior de comunidades e dá acesso ao Studio pela navegação.
+O Studio preserva a identidade do Zuno: vidro escuro, brilho violeta, tipografia local, nebulosa WebGL e o mascote. A rota `/` reúne comunidades compartilhadas e acesso direto ao Studio.
 
-**Novas comunidades são compartilhadas por conta e convite.** Canais, participantes e mensagens persistem na API; alterações são notificadas por Socket.IO. O criador gerencia canais e convites, e cada pessoa edita ou exclui suas próprias mensagens. O histórico carrega 50 mensagens por página. As notas e comunidades antigas deste navegador continuam privadas e não são publicadas automaticamente. Nesta etapa, as mensagens compartilhadas são de texto; anexos, vídeo, cargos e moderação avançada ainda não estão implementados. A documentação da primeira versão foi preservada em [Protótipo de comunidades](docs/community-prototype.md).
+**Comunidades são compartilhadas por conta e convite.** Canais, participantes e mensagens persistem na API; alterações são notificadas por Socket.IO. Há cargos, canais privados por cargo, expulsão, banimento, convites revogáveis, ícone/capa, imagens e emojis personalizados. Cada pessoa pode editar ou excluir suas próprias mensagens, respeitando as permissões. O histórico carrega 50 mensagens por página. Dados legados do navegador não são publicados automaticamente. A documentação histórica foi preservada em [Protótipo de comunidades](docs/community-prototype.md).
 
 <details>
   <summary>Studio no celular</summary>
@@ -133,7 +133,7 @@ A verificação manual no navegador incluiu criação e entrada na sala, duas se
 
 ## Limites conhecidos
 
-- O link concede leitura e edição; nomes são apelidos, sem identidade verificada, papéis ou revogação de convite. Não use salas para segredos ou dados sensíveis.
+- Bancadas avulsas usam convite de edição compartilhada, sem expiração/rotação. Comunidades têm cargos e convites com validade de sete dias, até 100 usos e revogação. Não use bancadas avulsas para segredos.
 - Rascunhos não compartilhados ficam em memória e podem se perder ao fechar a sessão. A interface avisa antes de sair e permite baixar o código.
 - O Studio foi implementado para uma instância da API. Distribuir presença e eventos entre instâncias exige um adaptador e controles adicionais.
 - Há limites de 500 elementos (incluindo exclusões), 3.000 pontos por traço, 2 MB por quadro, 200 mensagens recentes e código até 40 mil caracteres. Imagens devem ser PNG/JPEG/WebP de até aproximadamente 750 KB cada.
@@ -141,7 +141,7 @@ A verificação manual no navegador incluiu criação e entrada na sala, duas se
 - Execução local controlada: até 7 segundos, 192 MB, 0,5 CPU e 64 KiB de saída. TypeScript usa remoção nativa de tipos do Node, sem typecheck. Docker não é isolamento absoluto para uma plataforma pública: o executor deve ficar em máquina dedicada com proteções adicionais antes desse uso.
 - A imagem do código limita a exportação a 200 linhas e 20 mil caracteres. O download do arquivo de código não tem esse limite de linhas.
 
-Antes de abrir o executor ao público, configure o GitHub OAuth e a infraestrutura dedicada descrita no roteiro do backend. Autenticação e cotas persistentes já estão implementadas; papéis e rotação de convites ainda são trabalho futuro.
+Antes de abrir o executor ao público, configure o GitHub OAuth e a infraestrutura dedicada descrita no roteiro do backend. Autenticação e cotas persistentes já estão implementadas. A colaboração pode ser publicada com o executor desativado. Veja a [revisão final e pendências de publicação](docs/release-review.md).
 
 ## Referências e escolhas
 

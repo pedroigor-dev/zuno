@@ -4,14 +4,21 @@ import {
   voicePreferences,
   captureMicrophone,
   type MicrophoneCapture,
+  type VoicePreferences,
 } from "@/lib/voice-preferences";
 import { VoiceMediaContext } from "./studio/voice-media-context";
-export function VoiceSettings() {
-  const value = useSyncExternalStore(
+export function VoiceSettings({
+  value: draft,
+  onChange,
+}: { value?: VoicePreferences; onChange?: (value: VoicePreferences) => void } = {}) {
+  const persisted = useSyncExternalStore(
     voicePreferences.subscribe,
     voicePreferences.read,
     voicePreferences.server,
   );
+  const value = draft ?? persisted;
+  const change = (patch: Partial<VoicePreferences>) =>
+    onChange ? onChange({ ...value, ...patch }) : voicePreferences.set(patch);
   const media = useContext(VoiceMediaContext);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]),
     [error, setError] = useState("");
@@ -44,6 +51,7 @@ export function VoiceSettings() {
   async function refresh() {
     try {
       setDevices(await navigator.mediaDevices.enumerateDevices());
+      setError("");
     } catch {
       setError("Não foi possível listar os dispositivos. Use HTTPS e autorize o microfone.");
     }
@@ -60,6 +68,9 @@ export function VoiceSettings() {
   useEffect(() => {
     capture.current?.gain(value.inputVolume);
   }, [value.inputVolume]);
+  useEffect(() => {
+    stop();
+  }, [value.input]);
   async function test() {
     if (testing) {
       stop();
@@ -111,7 +122,7 @@ export function VoiceSettings() {
             value={value.input}
             onChange={(e) => {
               stop();
-              voicePreferences.set({ input: e.target.value });
+              change({ input: e.target.value });
             }}
           >
             <option value="">Padrão do sistema</option>
@@ -133,7 +144,7 @@ export function VoiceSettings() {
             aria-label="Dispositivo de saída"
             disabled={!supported}
             value={value.output}
-            onChange={(e) => voicePreferences.set({ output: e.target.value })}
+            onChange={(e) => change({ output: e.target.value })}
           >
             <option value="">Padrão do sistema</option>
             {devices
@@ -156,7 +167,7 @@ export function VoiceSettings() {
             min="0"
             max="100"
             value={value.inputVolume}
-            onChange={(e) => voicePreferences.set({ inputVolume: Number(e.target.value) })}
+            onChange={(e) => change({ inputVolume: Number(e.target.value) })}
           />
         </label>
         <label>
@@ -167,7 +178,7 @@ export function VoiceSettings() {
             min="0"
             max="100"
             value={value.outputVolume}
-            onChange={(e) => voicePreferences.set({ outputVolume: Number(e.target.value) })}
+            onChange={(e) => change({ outputVolume: Number(e.target.value) })}
           />
         </label>
       </div>
@@ -183,10 +194,15 @@ export function VoiceSettings() {
       {error && <p role="alert">{error}</p>}
       <p className="muted">
         O teste é local, termina em 30 segundos e não envia áudio. Autorize o microfone pelo teste
-        para ver os nomes dos dispositivos. Alterações são aplicadas imediatamente.
+        para ver os nomes dos dispositivos.{" "}
+        {onChange
+          ? "Salve para aplicar os dispositivos e volumes à chamada."
+          : "Alterações são aplicadas imediatamente."}
       </p>
       {!supported && (
-        <p>Este navegador usa a saída padrão do sistema; altere-a nas configurações do Windows.</p>
+        <p>
+          Este navegador usa a saída padrão do sistema; altere-a nas configurações do dispositivo.
+        </p>
       )}
     </section>
   );

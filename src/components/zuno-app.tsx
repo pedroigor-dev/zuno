@@ -120,6 +120,7 @@ export function ZunoApp() {
   const [newDescription, setNewDescription] = useState("");
   const [formError, setFormError] = useState("");
   const [draftPreferences, setDraftPreferences] = useState<Preferences>(workspace.preferences);
+  const [preferencesPending, setPreferencesPending] = useState(false);
   const [highlight, setHighlight] = useState<string>();
   const [live, setLive] = useState(false);
   const [membersOpen, setMembersOpen] = useState(true);
@@ -175,7 +176,7 @@ export function ZunoApp() {
     }
   }, [live]);
   const messages = workspace.messages[channel.id] ?? [];
-  const { account } = useStudioAuth();
+  const { account, refresh: refreshAccount } = useStudioAuth();
   const preferences = {
     ...(dialog === "settings" ? draftPreferences : workspace.preferences),
     name:
@@ -1201,7 +1202,13 @@ export function ZunoApp() {
                 invite: "Convide sua turma",
               }[dialog]
             }
-            onClose={() => setDialog(null)}
+            onClose={() => {
+              if (dialog === "settings" && preferencesPending) {
+                setFormError("Salve ou redefina suas alterações antes de fechar.");
+                return;
+              }
+              setDialog(null);
+            }}
             wide={dialog === "search" || dialog === "settings" || dialog === "community-settings"}
             settings={dialog === "settings" || dialog === "community-settings"}
           >
@@ -1352,28 +1359,42 @@ export function ZunoApp() {
             {dialog === "settings" && (
               <PreferencesPanel
                 onTour={() => {
+                  if (preferencesPending) {
+                    setFormError("Salve ou redefina suas alterações antes de abrir o tutorial.");
+                    return;
+                  }
                   setDialog(null);
                   requestStudioTour();
                   setView("studio");
                 }}
                 value={draftPreferences}
                 onChange={setDraftPreferences}
+                onPendingChange={setPreferencesPending}
+                onClearError={() => setFormError("")}
                 error={formError}
-                onSave={() => {
+                onSave={async () => {
                   const name = draftPreferences.name.trim();
                   if (name.length < 2) {
                     setFormError(
                       "Seu nome precisa de pelo menos 2 caracteres. Confira Meu perfil.",
                     );
-                    return;
+                    return null;
                   }
-                  update((s) => ({ ...s, preferences: { ...draftPreferences, name } }));
-                  if (account?.user)
-                    void shared
-                      .act("/profile", "PATCH", { name })
-                      .catch((e) => setToast(e.message));
-                  setDialog(null);
-                  setToast("Preferências salvas. O Zuno ficou do seu jeito.");
+                  setFormError("");
+                  try {
+                    if (account?.user && name !== workspace.preferences.name) {
+                      await shared.act("/profile", "PATCH", { name });
+                      await refreshAccount();
+                    }
+                    const next = { ...draftPreferences, name };
+                    update((s) => ({ ...s, preferences: next }));
+                    return next;
+                  } catch (e) {
+                    setFormError(
+                      (e as Error).message || "Não foi possível salvar. Tente novamente.",
+                    );
+                    return null;
+                  }
                 }}
               />
             )}

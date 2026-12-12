@@ -27,7 +27,12 @@ export function useCommunities(channelId: string) {
     const result = await communityRequest<{ messages: Message[]; hasMore: boolean }>(
       `/channels/${id}/messages${before ? `?before=${encodeURIComponent(before)}` : ""}`,
     );
-    if (current.current.userId !== user || historyRequests.current.get(id) !== request) return;
+    if (
+      current.current.userId !== user ||
+      historyRequests.current.get(id) !== request ||
+      !channelRef.current.includes(id)
+    )
+      return;
     setMessages((all) => ({
       ...all,
       [id]: before
@@ -45,6 +50,12 @@ export function useCommunities(channelId: string) {
     const result = await communityRequest<Community[]>();
     if (current.current.userId !== user || request !== refreshRequest.current) return;
     channelRef.current = result.flatMap((c) => c.channels.map((ch) => ch.id));
+    setMessages((all) =>
+      Object.fromEntries(Object.entries(all).filter(([id]) => channelRef.current.includes(id))),
+    );
+    setMore((all) =>
+      Object.fromEntries(Object.entries(all).filter(([id]) => channelRef.current.includes(id))),
+    );
     setCommunities(result);
     await history(current.current.channelId);
     setError("");

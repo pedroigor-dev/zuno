@@ -145,10 +145,27 @@ export function ZunoApp() {
     workspace.communities[0] ??
     personalWorkspace;
   attachmentScope.current = community.id + ":" + channelId;
-  const channel = community.channels.find((c) => c.id === channelId) ?? community.channels[0];
+  const channel = community.channels.find((c) => c.id === channelId) ??
+    community.channels[0] ?? {
+      id: "",
+      name: "Sem canais disponíveis",
+      description: "Peça a um administrador um cargo com acesso aos canais.",
+    };
   useEffect(() => {
     if (channel.id !== channelId) setChannelId(channel.id);
   }, [channel.id, channelId]);
+  useEffect(() => {
+    if (community.id !== communityId) {
+      setCommunityId(community.id);
+      setView("chat");
+      setDialog(null);
+      setReply(undefined);
+      setEditing(undefined);
+      setMessageText("");
+      setAttachment(undefined);
+      setSharedAttachment(undefined);
+    }
+  }, [community.id, communityId]);
   useEffect(() => {
     if (!live) return;
     const token = new URLSearchParams(window.location.hash.slice(1)).get("community-invite");
@@ -251,7 +268,7 @@ export function ZunoApp() {
 
   function selectCommunity(item: Community) {
     setCommunityId(item.id);
-    setChannelId(item.channels[0].id);
+    setChannelId(item.channels[0]?.id || "");
     setView("chat");
     setMobileNav(false);
     setReply(undefined);
@@ -275,7 +292,7 @@ export function ZunoApp() {
   async function submitMessage(event?: FormEvent) {
     event?.preventDefault();
     const content = messageText.trim();
-    if ((!content && !attachment) || !ready || busy) return;
+    if ((!content && !attachment && !sharedAttachment) || !ready || busy || !channel.id) return;
     if (community.shared) {
       if (!content && !sharedAttachment) return;
       setBusy(true);
@@ -637,7 +654,10 @@ export function ZunoApp() {
                       aria-current={channel.id === item.id && view === "chat" ? "page" : undefined}
                     >
                       <Hash size={18} />
-                      <span>{item.name}</span>
+                      <span>
+                        {item.private ? "🔒 " : ""}
+                        {item.name}
+                      </span>
                     </button>
                   ))}
                 </ChannelCategory>
@@ -692,7 +712,7 @@ export function ZunoApp() {
             </aside>
 
             {view === "studio" ? (
-              live ? (
+              live && community.id === communityId ? (
                 <EmbeddedStudio
                   shared={community.shared}
                   communityId={community.id}
@@ -918,96 +938,107 @@ export function ZunoApp() {
                           </button>
                         </div>
                       )}
-                      <form className="composer" onSubmit={submitMessage}>
-                        {
-                          <button
-                            type="button"
-                            className="icon-button attach-button"
-                            aria-label="Anexar imagem"
-                            onClick={() => {
-                              if (fileRef.current) {
-                                fileRef.current.accept =
-                                  "image/png,image/jpeg,image/webp,image/gif";
-                                fileRef.current.click();
-                              }
-                            }}
-                            disabled={!!editing || busy}
-                          >
-                            <Plus size={23} />
-                          </button>
-                        }
-                        <input
-                          ref={fileRef}
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp,image/gif"
-                          hidden
-                          onChange={(e) => {
-                            attachImage(e.target.files?.[0]);
-                            e.target.value = "";
-                          }}
-                        />
-                        <textarea
-                          ref={inputRef}
-                          aria-label={`Mensagem em ${channel.name}`}
-                          placeholder={`Converse em #${channel.name}`}
-                          rows={1}
-                          maxLength={2000}
-                          value={messageText}
-                          onChange={(e) => setMessageText(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                              e.preventDefault();
-                              submitMessage();
-                            }
-                          }}
-                        />
-                        {community.shared && (
-                          <button
-                            type="button"
-                            className="icon-button gif-button"
-                            aria-label="Enviar GIF"
-                            title="Enviar GIF do seu dispositivo"
-                            disabled={busy || !!editing}
-                            onClick={() => {
-                              if (fileRef.current) {
-                                fileRef.current.accept = "image/gif,image/webp";
-                                fileRef.current.click();
-                              }
-                            }}
-                          >
-                            GIF
-                          </button>
-                        )}
-                        <div className="emoji-container">
-                          <button
-                            type="button"
-                            className={`icon-button ${emojiOpen ? "active" : ""}`}
-                            aria-label="Escolher emoji"
-                            aria-expanded={emojiOpen}
-                            onClick={() => setEmojiOpen(!emojiOpen)}
-                          >
-                            <Smile size={21} />
-                          </button>
-                          {emojiOpen && (
-                            <CommunityEmojiPicker
-                              emojis={community.emojis || []}
-                              onPick={(emoji) => {
-                                setMessageText((text) => text + emoji);
-                                setEmojiOpen(false);
-                                inputRef.current?.focus();
+                      {channel.id ? (
+                        <form className="composer" onSubmit={submitMessage}>
+                          {
+                            <button
+                              type="button"
+                              className="icon-button attach-button"
+                              aria-label="Anexar imagem"
+                              onClick={() => {
+                                if (fileRef.current) {
+                                  fileRef.current.accept =
+                                    "image/png,image/jpeg,image/webp,image/gif";
+                                  fileRef.current.click();
+                                }
                               }}
-                            />
+                              disabled={!!editing || busy}
+                            >
+                              <Plus size={23} />
+                            </button>
+                          }
+                          <input
+                            ref={fileRef}
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/gif"
+                            hidden
+                            onChange={(e) => {
+                              attachImage(e.target.files?.[0]);
+                              e.target.value = "";
+                            }}
+                          />
+                          <textarea
+                            ref={inputRef}
+                            aria-label={`Mensagem em ${channel.name}`}
+                            placeholder={`Converse em #${channel.name}`}
+                            rows={1}
+                            maxLength={2000}
+                            value={messageText}
+                            onChange={(e) => setMessageText(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                                e.preventDefault();
+                                submitMessage();
+                              }
+                            }}
+                          />
+                          {community.shared && (
+                            <button
+                              type="button"
+                              className="icon-button gif-button"
+                              aria-label="Enviar GIF"
+                              title="Enviar GIF do seu dispositivo"
+                              disabled={busy || !!editing}
+                              onClick={() => {
+                                if (fileRef.current) {
+                                  fileRef.current.accept = "image/gif,image/webp";
+                                  fileRef.current.click();
+                                }
+                              }}
+                            >
+                              GIF
+                            </button>
                           )}
-                        </div>
-                        <button
-                          className="send-button"
-                          type="submit"
-                          aria-label={editing ? "Salvar mensagem" : "Enviar mensagem"}
-                          disabled={!ready || busy || (!messageText.trim() && !attachment)}
-                        >
-                          {editing ? <Check size={19} /> : <Send size={19} />}
-                        </button>
-                      </form>
+                          <div className="emoji-container">
+                            <button
+                              type="button"
+                              className={`icon-button ${emojiOpen ? "active" : ""}`}
+                              aria-label="Escolher emoji"
+                              aria-expanded={emojiOpen}
+                              onClick={() => setEmojiOpen(!emojiOpen)}
+                            >
+                              <Smile size={21} />
+                            </button>
+                            {emojiOpen && (
+                              <CommunityEmojiPicker
+                                emojis={community.emojis || []}
+                                onPick={(emoji) => {
+                                  setMessageText((text) => text + emoji);
+                                  setEmojiOpen(false);
+                                  inputRef.current?.focus();
+                                }}
+                              />
+                            )}
+                          </div>
+                          <button
+                            className="send-button"
+                            type="submit"
+                            aria-label={editing ? "Salvar mensagem" : "Enviar mensagem"}
+                            disabled={
+                              !ready ||
+                              busy ||
+                              (!messageText.trim() && !attachment && !sharedAttachment)
+                            }
+                          >
+                            {editing ? <Check size={19} /> : <Send size={19} />}
+                          </button>
+                        </form>
+                      ) : (
+                        <p role="status" className="muted">
+                          Nenhum canal disponível para seus cargos. Peça acesso ao dono da
+                          comunidade.
+                        </p>
+                      )}
                       {storageError && (
                         <p className="storage-warning" role="alert">
                           O navegador não conseguiu salvar as alterações. Copie suas mensagens antes

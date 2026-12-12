@@ -70,6 +70,13 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
       rememberRoom(next, token);
     });
     socket.on("room.presence", setPeople);
+    socket.on("room.revoked", () => {
+      setRoom(undefined);
+      setPeople([]);
+      setError("Seu acesso à comunidade foi removido.");
+      liveRoom.clear(socket);
+      socket.disconnect();
+    });
     socket.on("voice.channels", (channels: VoiceChannels) => liveRoom.channels(socket, channels));
     return () => {
       liveRoom.clear(socket);

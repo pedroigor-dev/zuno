@@ -12,11 +12,14 @@ const permissionLabels: Record<string, string> = {
   inviteMembers: "Criar e revogar convites",
   manageMessages: "Excluir mensagens de outros membros",
   manageEmojis: "Adicionar emojis da comunidade",
+  kickMembers: "Expulsar membros",
+  banMembers: "Banir membros e remover banimentos",
 };
 const tabs = [
   { id: "overview", name: "Visão geral", Icon: Settings },
   { id: "roles", name: "Cargos", Icon: Shield },
   { id: "members", name: "Membros", Icon: Users },
+  { id: "bans", name: "Banimentos", Icon: Shield },
   { id: "channels", name: "Canais", Icon: Hash },
   { id: "emoji", name: "Emojis", Icon: Smile },
   { id: "invites", name: "Convites", Icon: Link },
@@ -51,10 +54,20 @@ export function CommunitySettings({
     [invites, setInvites] = useState<{ expires: number; uses: number }[]>([]),
     [invite, setInvite] = useState("");
   const owner = c.ownerId === userId;
+  const [bans, setBans] = useState<
+    { user_id: string; name: string; reason: string; created_at: string }[]
+  >([]);
+  const [moderation, setModeration] = useState<{
+    id: string;
+    name: string;
+    action: "kick" | "ban";
+  } | null>(null);
+  const [reason, setReason] = useState("");
   const can = (permission: string) => !!c.permissions?.includes(permission);
   async function load() {
     if (can("manageCommunity")) setAssets(await communityRequest(`/${c.id}/assets`));
     if (can("inviteMembers")) setInvites(await communityRequest(`/${c.id}/invites`));
+    if (can("banMembers")) setBans(await communityRequest(`/${c.id}/bans`));
   }
   useEffect(() => {
     void load().catch((e) => setError(e.message));
@@ -189,8 +202,8 @@ export function CommunitySettings({
           {tab === "roles" && (
             <>
               <p className="muted">
-                Todos podem conversar, enviar imagens e entrar no Studio. Cargos concedem ações
-                adicionais. Só o dono cria e atribui cargos.
+                Cargos concedem ações adicionais e acesso aos canais privados selecionados. Só o
+                dono cria e atribui cargos. Apenas o dono pode expulsar ou banir outro moderador.
               </p>
               <div className="community-role-list">
                 {(c.roles || []).map((r) => (
@@ -334,16 +347,123 @@ export function CommunitySettings({
                       );
                     })}
                   </div>
+                  {m.id !== c.ownerId &&
+                    m.id !== userId &&
+                    (owner ||
+                      !(c.roles || []).some(
+                        (r) =>
+                          r.permissions.some((p) => p === "kickMembers" || p === "banMembers") &&
+                          c.assignments?.some((a) => a.user_id === m.id && a.role_id === r.id),
+                      )) && (
+                      <div className="community-actions-row">
+                        {can("kickMembers") && (
+                          <button
+                            className="button danger"
+                            onClick={() => {
+                              setModeration({ id: m.id, name: m.name, action: "kick" });
+                              setReason("");
+                            }}
+                          >
+                            Expulsar {m.name}
+                          </button>
+                        )}
+                        {can("banMembers") && (
+                          <button
+                            className="button danger"
+                            onClick={() => {
+                              setModeration({ id: m.id, name: m.name, action: "ban" });
+                              setReason("");
+                            }}
+                          >
+                            Banir {m.name}
+                          </button>
+                        )}
+                      </div>
+                    )}
                 </article>
               ))}
+              {moderation && (
+                <form
+                  className="form-stack community-moderation-confirm"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void run(
+                      async () => {
+                        await request(`/members/${moderation.id}/moderate`, "POST", {
+                          action: moderation.action,
+                          reason,
+                        });
+                        setModeration(null);
+                      },
+                      moderation.action === "ban" ? "Membro banido." : "Membro expulso.",
+                    );
+                  }}
+                >
+                  <h4>
+                    {moderation.action === "ban" ? "Banir" : "Expulsar"} {moderation.name}?
+                  </h4>
+                  <p>
+                    {moderation.action === "ban"
+                      ? "O acesso será encerrado e convites ficarão bloqueados até você remover o banimento."
+                      : "O acesso será encerrado. A pessoa poderá voltar usando um convite, sem recuperar os cargos anteriores."}{" "}
+                    O histórico de mensagens será preservado.
+                  </p>
+                  <label>
+                    Motivo (opcional)
+                    <input
+                      maxLength={300}
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                    />
+                  </label>
+                  <div className="community-actions-row">
+                    <button className="button danger">
+                      Confirmar {moderation.action === "ban" ? "banimento" : "expulsão"}
+                    </button>
+                    <button type="button" className="button" onClick={() => setModeration(null)}>
+                      Cancelar
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           )}
+          {tab === "bans" &&
+            (can("banMembers") ? (
+              <>
+                <p>
+                  Remover um banimento permite entrar com um convite novamente. Não restaura cargos
+                  nem adiciona a pessoa automaticamente.
+                </p>
+                {!bans.length && <p>Nenhum banimento nesta comunidade.</p>}
+                {bans.map((b) => (
+                  <article className="community-ban" key={b.user_id}>
+                    <strong>{b.name}</strong>
+                    <p>{b.reason || "Sem motivo informado."}</p>
+                    <small>{new Date(b.created_at).toLocaleDateString("pt-BR")}</small>
+                    <button
+                      className="button"
+                      onClick={() =>
+                        void run(
+                          () => request(`/bans/${b.user_id}`, "DELETE"),
+                          "Banimento removido.",
+                        )
+                      }
+                    >
+                      Remover banimento de {b.name}
+                    </button>
+                  </article>
+                ))}
+              </>
+            ) : (
+              <p>Seu cargo não permite consultar ou remover banimentos.</p>
+            ))}
           {tab === "channels" && (
             <>
               <div className="community-role-list">
                 {c.channels.map((ch) => (
                   <button key={ch.id} onClick={() => setChannel({ ...ch })}>
-                    # {ch.name}
+                    {ch.private ? "🔒" : "#"} {ch.name}
                   </button>
                 ))}
               </div>
@@ -357,7 +477,12 @@ export function CommunitySettings({
                         await request(
                           channel.id ? `/channels/${channel.id}` : "/channels",
                           channel.id ? "PATCH" : "POST",
-                          { name: channel.name, description: channel.description },
+                          {
+                            name: channel.name,
+                            description: channel.description,
+                            private: !!channel.private,
+                            allowedRoleIds: channel.allowedRoleIds || [],
+                          },
                         );
                         setChannel(null);
                       });
@@ -390,6 +515,42 @@ export function CommunitySettings({
                           onChange={(e) => setChannel({ ...channel, description: e.target.value })}
                         />
                       </label>
+                      <label className="community-check">
+                        <input
+                          type="checkbox"
+                          checked={!!channel.private}
+                          onChange={(e) => setChannel({ ...channel, private: e.target.checked })}
+                        />
+                        Canal privado por cargo
+                      </label>
+                      {channel.private && (
+                        <div className="form-stack">
+                          <p className="muted">
+                            O dono e quem gerencia canais têm acesso. Selecione os demais cargos que
+                            podem ver e conversar neste canal.
+                          </p>
+                          {(c.roles || []).map((r) => (
+                            <label className="community-check" key={r.id}>
+                              <input
+                                type="checkbox"
+                                checked={channel.allowedRoleIds?.includes(r.id) || false}
+                                onChange={(e) =>
+                                  setChannel({
+                                    ...channel,
+                                    allowedRoleIds: e.target.checked
+                                      ? [...(channel.allowedRoleIds || []), r.id]
+                                      : channel.allowedRoleIds?.filter((id) => id !== r.id),
+                                  })
+                                }
+                              />
+                              {r.name}
+                            </label>
+                          ))}
+                          {!c.roles?.length && (
+                            <p>Crie um cargo na aba Cargos para conceder acesso.</p>
+                          )}
+                        </div>
+                      )}
                       <div className="community-actions-row">
                         <button className="button primary">Salvar canal</button>
                         {channel.id && (
@@ -413,8 +574,8 @@ export function CommunitySettings({
                 </form>
               )}
               <p className="muted">
-                Canais de texto são compartilhados com todos os membros. As duas salas de voz
-                continuam no Studio.
+                Canais públicos aparecem para todos; privados somente para cargos autorizados, dono
+                e gerentes de canais. As duas salas de voz continuam no Studio.
               </p>
             </>
           )}

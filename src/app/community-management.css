@@ -400,6 +400,18 @@
 .community-settings-content {
   overflow-x: hidden;
 }
+.community-moderation-confirm,
+.community-ban {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.community-ban .button {
+  display: block;
+  margin-top: 12px;
+}
 @media (max-width: 700px) {
   .community-upload-grid {
     grid-template-columns: minmax(0, 1fr);

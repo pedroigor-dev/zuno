@@ -1,6 +1,12 @@
 export type CommunityAsset = { id: string; name: string; kind: string; animated: boolean };
 export type CommunityRole = { id: string; name: string; color: string; permissions: string[] };
-export type Channel = { id: string; name: string; description: string };
+export type Channel = {
+  id: string;
+  name: string;
+  description: string;
+  private?: boolean;
+  allowedRoleIds?: string[];
+};
 export type Community = {
   shared?: boolean;
   permissions?: string[];

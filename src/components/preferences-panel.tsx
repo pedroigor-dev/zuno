@@ -1,4 +1,5 @@
 "use client";
+import { ToggleSetting } from "./toggle-setting";
 import { ProfilePhoto } from "./profile-provider";
 import { useState } from "react";
 import {
@@ -51,18 +52,12 @@ export function PreferencesPanel({
     description: string,
   ) {
     return (
-      <label className="toggle-label">
-        <span>
-          {title}
-          <small>{description}</small>
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
-          checked={value[key]}
-          onChange={(e) => set(key, e.target.checked)}
-        />
-      </label>
+      <ToggleSetting
+        title={title}
+        description={description}
+        checked={value[key]}
+        onChange={(checked) => set(key, checked)}
+      />
     );
   }
   return (

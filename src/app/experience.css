@@ -400,12 +400,7 @@ kbd {
   padding: 3px 5px;
   font: 10px var(--f-mono);
 }
-.toggle-label input {
-  accent-color: var(--accent);
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
+
 [data-motion="reduced"] *,
 [data-motion="reduced"] *::before,
 [data-motion="reduced"] *::after {

@@ -1779,49 +1779,61 @@ button.member-row:hover {
   color: var(--muted);
   margin-top: 2px;
 }
-.toggle-label input {
-  appearance: none;
-  -webkit-appearance: none;
-  flex-shrink: 0;
+.toggle-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.toggle-control {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 50px;
   width: 50px;
   height: 28px;
-  margin: 0;
-  border-radius: 999px;
-  position: relative;
-  cursor: pointer;
-  background: rgba(0, 0, 0, 0.35);
-  box-shadow:
-    inset 0 1px 3px rgba(0, 0, 0, 0.6),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  transition:
-    background 0.3s,
-    box-shadow 0.3s;
 }
-.toggle-label input::after {
-  content: "";
+.toggle-track {
+  display: block;
+  position: relative;
+  width: 50px;
+  height: 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 25%, transparent);
+  transition: background 0.15s;
+}
+.toggle-thumb {
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff, #b9b0cc);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
-  transition: transform 0.35s var(--ease);
+  background: #fff;
+  box-shadow: 0 1px 4px #0004;
+  transition: transform 0.15s;
 }
-.toggle-label input:checked {
-  background: var(--pill);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 0 18px -2px var(--glow);
+.toggle-control input:checked + .toggle-track {
+  background: var(--a1);
 }
-.toggle-label input:checked::after {
+.toggle-control input:checked + .toggle-track .toggle-thumb {
   transform: translateX(22px);
-  background: radial-gradient(
-    circle at 35% 30%,
-    #fff,
-    color-mix(in oklab, var(--a1) 30%, white 70%)
-  );
+}
+.toggle-control input:focus-visible + .toggle-track {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 4px;
+}
+@media (forced-colors: active) {
+  .toggle-track {
+    border-color: ButtonText;
+  }
+  .toggle-thumb {
+    background: ButtonText;
+  }
+  .toggle-control input:checked + .toggle-track {
+    background: Highlight;
+  }
+  .toggle-control input:checked + .toggle-track .toggle-thumb {
+    background: HighlightText;
+  }
 }
 .modal-search {
   display: flex;
@@ -3154,4 +3166,18 @@ button.member-row:hover {
     height: 40px;
     font-size: 18px;
   }
+}
+
+/* Shared accessibility utility: used in both communities and Studio. */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
 }

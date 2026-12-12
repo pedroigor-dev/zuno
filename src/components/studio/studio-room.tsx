@@ -386,9 +386,32 @@ function RoomWorkspace({
                   role="tab"
                   aria-selected={tab === t.id}
                   aria-controls={`panel-${t.id}`}
+                  tabIndex={tab === t.id ? 0 : -1}
                   id={`tab-${t.id}`}
                   key={t.id}
                   onClick={() => setTab(t.id as typeof tab)}
+                  onKeyDown={(event) => {
+                    const tabs = Array.from(
+                      event.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>(
+                        '[role="tab"]',
+                      ),
+                    );
+                    const current = tabs.indexOf(event.currentTarget);
+                    const next =
+                      event.key === "Home"
+                        ? 0
+                        : event.key === "End"
+                          ? tabs.length - 1
+                          : event.key === "ArrowRight"
+                            ? (current + 1) % tabs.length
+                            : event.key === "ArrowLeft"
+                              ? (current - 1 + tabs.length) % tabs.length
+                              : -1;
+                    if (next < 0) return;
+                    event.preventDefault();
+                    tabs[next].focus();
+                    tabs[next].click();
+                  }}
                 >
                   <t.icon size={17} />
                   {t.label}

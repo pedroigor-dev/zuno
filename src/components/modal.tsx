@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 export function Modal({
@@ -15,12 +15,15 @@ export function Modal({
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const dialog = ref.current;
     const previous = document.activeElement as HTMLElement | null;
     dialog?.showModal();
     dialog
-      ?.querySelector<HTMLElement>('input:not([type="checkbox"]):not([type="radio"]), textarea')
+      ?.querySelector<HTMLElement>(
+        'input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="range"]):not([disabled]), textarea:not([disabled])',
+      )
       ?.focus();
     return () => {
       dialog?.close();
@@ -31,16 +34,25 @@ export function Modal({
     <dialog
       ref={ref}
       className={`modal ${wide ? "modal-wide" : ""}`}
-      onCancel={onClose}
+      onCancel={(event) => {
+        // Let the owner decide whether closing is allowed (for example while saving).
+        event.preventDefault();
+        onClose();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      aria-labelledby="modal-title"
+      aria-labelledby={titleId}
     >
       <div className="modal-inner">
         <div className="modal-heading">
-          <h2 id="modal-title">{title}</h2>
-          <button className="icon-button" onClick={onClose} aria-label="Fechar janela">
+          <h2 id={titleId}>{title}</h2>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={onClose}
+            aria-label="Fechar janela"
+          >
             <X size={20} />
           </button>
         </div>

@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { VoiceMediaContext } from "./voice-media-context";
 import type { Socket } from "socket.io-client";
 import {
   Headphones,
@@ -26,6 +27,7 @@ export function VoicePanel({
   joinRequest?: number;
   connected: boolean;
 }) {
+  const media = useContext(VoiceMediaContext);
   const [view, setView] = useState<VoiceView>(emptyVoice);
   const [channel, setChannel] = useState<VoiceChannel>(requestedChannel || "lounge");
   const [expanded, setExpanded] = useState(false);
@@ -34,6 +36,7 @@ export function VoicePanel({
     setView(emptyVoice);
     if (!socket) return;
     const current = new VoiceSession(socket, {
+      media,
       changed: (next) => {
         setView(next);
         liveRoom.voice(socket, next);
@@ -44,7 +47,7 @@ export function VoicePanel({
       current.dispose();
       session.current = null;
     };
-  }, [socket]);
+  }, [socket, media]);
   useEffect(() => {
     if (requestedChannel) {
       setChannel(requestedChannel);

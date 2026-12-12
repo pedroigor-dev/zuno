@@ -24,6 +24,8 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
   const [error, setError] = useState("");
   const [people, setPeople] = useState<Presence[]>([]);
   const ref = useRef<Socket | undefined>(undefined);
+  const latestName = useRef(name);
+  latestName.current = name;
   const [socket, setSocket] = useState<Socket | null>(null);
   const accept = useCallback(
     (next: Room) =>
@@ -31,10 +33,10 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
     [],
   );
   useEffect(() => {
-    if (!token || !name) return;
+    if (!token || !latestName.current) return;
     setStatus("connecting");
     const socket = io(API_URL, {
-      auth: { roomId, token, name },
+      auth: { roomId, token, name: latestName.current },
       withCredentials: true,
       transports: ["websocket"],
       reconnectionDelay: 1000,
@@ -71,7 +73,25 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
       socket.disconnect();
       ref.current = undefined;
     };
-  }, [roomId, token, name, accept]);
+  }, [roomId, token, accept]);
+  useEffect(() => {
+    if (!socket || !name || (socket.auth as { name?: string }).name === name) return;
+    socket.auth = { roomId, token, name };
+    if (!socket.connected) return;
+    socket
+      .timeout(5000)
+      .emit(
+        "room.rename",
+        name,
+        (timeout: Error | null, result?: { ok: boolean; error?: string }) => {
+          if (ref.current !== socket) return;
+          if (timeout || !result?.ok)
+            setError(
+              result?.error || "Não foi possível atualizar seu nome na sala. Tente novamente.",
+            );
+        },
+      );
+  }, [socket, name, roomId, token]);
   const send = useCallback(
     (input: OperationInput): Promise<OperationResult> =>
       new Promise((resolve) => {

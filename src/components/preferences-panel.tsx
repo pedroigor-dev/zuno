@@ -28,11 +28,13 @@ export function PreferencesPanel({
   value,
   onChange,
   onSave,
+  onTour,
   error,
 }: {
   value: Preferences;
   onChange: (value: Preferences) => void;
   onSave: () => void;
+  onTour?: () => void;
   error: string;
 }) {
   const [section, setSection] = useState<string>("profile");
@@ -307,6 +309,22 @@ export function PreferencesPanel({
           )}
           {section === "shortcuts" && (
             <dl className="shortcut-list">
+              <div>
+                <dt>Chamar o mascote</dt>
+                <dd>
+                  <kbd>Alt</kbd> + <kbd>Z</kbd>
+                </dd>
+              </div>
+              {onTour && (
+                <div>
+                  <dt>Tutorial da bancada</dt>
+                  <dd>
+                    <button type="button" className="button subtle" onClick={onTour}>
+                      Rever tutorial do Studio
+                    </button>
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>Buscar canais e mensagens</dt>
                 <dd>

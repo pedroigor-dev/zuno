@@ -1,3 +1,6 @@
+import { MascotCompanion } from "@/components/mascot-companion";
+import "driver.js/dist/driver.css";
+import "./tour.css";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./studio/studio.css";
@@ -24,7 +27,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <ExperienceProvider>
           <StudioAuthProvider>
-            <ProfileProvider>{children}</ProfileProvider>
+            <ProfileProvider>
+              {children}
+              <MascotCompanion />
+            </ProfileProvider>
           </StudioAuthProvider>
           <PerformanceProbe />
         </ExperienceProvider>

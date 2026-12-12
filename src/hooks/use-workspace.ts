@@ -4,6 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { decodeWorkspace, initialWorkspace, type Workspace } from "@/lib/model";
 
 const KEY = "zuno.workspace.v1";
+function preservedStudios() {
+  return Object.keys(localStorage)
+    .filter((key) => key.startsWith("zuno.studio.community."))
+    .map((key) => key.split(".").at(-1)!);
+}
 
 export function useWorkspace() {
   const [workspace, setWorkspace] = useState<Workspace>(initialWorkspace);
@@ -14,7 +19,7 @@ export function useWorkspace() {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
-      const saved = raw ? decodeWorkspace(raw) : null;
+      const saved = raw ? decodeWorkspace(raw, preservedStudios()) : null;
       if (saved) {
         current.current = saved;
         setWorkspace(saved);
@@ -25,7 +30,7 @@ export function useWorkspace() {
     setReady(true);
     const sync = (event: StorageEvent) => {
       if (event.key !== KEY || !event.newValue) return;
-      const next = decodeWorkspace(event.newValue);
+      const next = decodeWorkspace(event.newValue, preservedStudios());
       if (next) {
         current.current = next;
         setWorkspace(next);

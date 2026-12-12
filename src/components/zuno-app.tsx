@@ -39,13 +39,15 @@ import { Brand, ZGlyph } from "./brand-mark";
 import { Splash } from "./splash";
 import { Avatar } from "./avatar";
 import { Mascot } from "./mascot";
-import { MascotGuide } from "./mascot-guide";
+import { useStudioAuth } from "./studio/studio-auth";
+import { requestStudioTour } from "./studio/studio-tour";
 import { Modal } from "./modal";
 import { MessageItem } from "./message-item";
 import { ChannelStart } from "./welcome-banner";
 import { ChannelCategory, CommunityHeader, StudioConnection } from "./community-navigation";
 import { useWorkspace } from "@/hooks/use-workspace";
 import {
+  personalWorkspace,
   normalizeChannel,
   toggleReaction,
   type Community,
@@ -55,27 +57,26 @@ import {
 
 type Dialog =
   "space" | "channel" | "settings" | "search" | "notifications" | "members" | "about" | null;
-const members = [
-  { name: "Luna Martins", status: "Criando novos mundos", avatar: 0, role: "MOD" },
-  { name: "Rafa Costa", status: "No modo criativo", avatar: 1 },
-  { name: "Bia Oliveira", status: "Um café e uma ideia", avatar: 2 },
-  { name: "Theo Almeida", status: "Escrevendo um novo capítulo", avatar: 3 },
-];
 const emojis = ["💜", "✨", "🔥", "🪐", "👏", "🌱"];
 
 export function ZunoApp() {
   const { workspace, update, ready, storageError } = useWorkspace();
   const { reducedMotion } = useExperience();
-  const [communityId, setCommunityId] = useState("orbita");
-  const [channelId, setChannelId] = useState("geral");
+  const [communityId, setCommunityId] = useState("personal");
+  const [channelId, setChannelId] = useState("personal-notes");
   const [view, setView] = useState<"chat" | "explore" | "studio">("chat");
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("studio") === "open") setView("studio");
   }, []);
+  useEffect(() => {
+    const open = () => setView("studio");
+    window.addEventListener("zuno:studio-tour", open);
+    return () => window.removeEventListener("zuno:studio-tour", open);
+  }, []);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [toast, setToast] = useState("");
-  const [unread, setUnread] = useState(true);
+  const [unread, setUnread] = useState(false);
   const [messageText, setMessageText] = useState("");
   const [attachment, setAttachment] = useState<string>();
   const [reply, setReply] = useState<string>();
@@ -102,18 +103,22 @@ export function ZunoApp() {
     setView("studio");
     setMobileNav(false);
   }
-  const [summon, setSummon] = useState(0);
-  const summoned = useCallback(() => setSummon(0), []);
   const reveal = useCallback(() => setLive(true), []);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const scrollToNewest = useRef(false);
   const community =
-    workspace.communities.find((c) => c.id === communityId) ?? workspace.communities[0];
+    workspace.communities.find((c) => c.id === communityId) ??
+    workspace.communities[0] ??
+    personalWorkspace;
   const channel = community.channels.find((c) => c.id === channelId) ?? community.channels[0];
   const messages = workspace.messages[channel.id] ?? [];
-  const { preferences } = workspace;
+  const { account } = useStudioAuth();
+  const preferences = {
+    ...workspace.preferences,
+    name: workspace.preferences.name || account?.user?.name || "Visitante",
+  };
 
   useEffect(() => {
     // Drawing emits many pointer events. Keep the decorative spotlight out of that path.
@@ -149,10 +154,10 @@ export function ZunoApp() {
   }, [toast]);
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      if (document.querySelector("dialog[open]")) return;
+      if (document.querySelector("dialog[open], .driver-popover")) return;
       if ((event.ctrlKey || event.metaKey) && event.key === ",") {
         event.preventDefault();
-        setDraftPreferences(workspace.preferences);
+        setDraftPreferences(preferences);
         setFormError("");
         setDialog("settings");
         return;
@@ -166,7 +171,7 @@ export function ZunoApp() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [workspace.preferences]);
+  }, [workspace.preferences, preferences.name]);
   useEffect(() => {
     const area = scrollRef.current;
     if (area && scrollToNewest.current) {
@@ -191,7 +196,7 @@ export function ZunoApp() {
     setNewName("");
     setNewDescription("");
     setFormError("");
-    if (next === "settings") setDraftPreferences(workspace.preferences);
+    if (next === "settings") setDraftPreferences(preferences);
     if (next === "search") setQuery("");
     if (next === "notifications") setUnread(false);
     setDialog(next);
@@ -289,7 +294,7 @@ export function ZunoApp() {
         initials: name.slice(0, 2).toLowerCase(),
         category: "Comunidade",
         color: "violet",
-        members: "1",
+        members: "",
         channels: [
           {
             id: firstChannel,
@@ -318,7 +323,13 @@ export function ZunoApp() {
       const id = crypto.randomUUID();
       update((state) => ({
         ...state,
-        communities: state.communities.map((c) =>
+        joined: state.joined.includes(community.id)
+          ? state.joined
+          : [...state.joined, community.id],
+        communities: (state.communities.some((c) => c.id === community.id)
+          ? state.communities
+          : [...state.communities, community]
+        ).map((c) =>
           c.id === community.id
             ? {
                 ...c,
@@ -424,7 +435,7 @@ export function ZunoApp() {
                   aria-label={item.name}
                   aria-current={community.id === item.id && view !== "explore" ? "page" : undefined}
                 >
-                  {item.id === "orbita" ? <span className="orbit-logo">✳</span> : item.initials}
+                  {item.initials || "ME"}
                 </button>
               ))}
             <button
@@ -679,17 +690,6 @@ export function ZunoApp() {
                       </div>
                     </div>
                     <div className="composer-area">
-                      <MascotGuide
-                        active={live && !dialog}
-                        reduced={reducedMotion}
-                        typing={messageText.trim().length > 0}
-                        summon={summon}
-                        onSummoned={summoned}
-                        onAction={(action) => {
-                          if (action === "explore") setView("explore");
-                          else openDialog(action);
-                        }}
-                      />
                       {(reply || editing) && (
                         <div className="composer-context">
                           <Reply size={14} />
@@ -805,9 +805,9 @@ export function ZunoApp() {
                   <div className="explore-content">
                     <div className="explore-heading">
                       <h2>
-                        Encontre sua turma. <span>Sem pressa.</span>
+                        Seus espaços. <span>Do seu jeito.</span>
                       </h2>
-                      <p>Escolha um assunto e entre numa conversa.</p>
+                      <p>Organize suas notas locais e convide pessoas pelo Studio.</p>
                     </div>
                     <div className="category-tabs" aria-label="Filtrar comunidades">
                       {["Todos", "Criatividade", "Tecnologia", "Jogos", "Música", "Estudos"].map(
@@ -823,6 +823,14 @@ export function ZunoApp() {
                         ),
                       )}
                     </div>
+                    {!workspace.communities.length && (
+                      <div className="form-stack">
+                        <p>Você ainda não criou um espaço.</p>
+                        <button className="button primary" onClick={() => openDialog("space")}>
+                          Criar meu primeiro espaço
+                        </button>
+                      </div>
+                    )}
                     <div className="community-grid">
                       {workspace.communities
                         .filter((c) => category === "Todos" || c.category === category)
@@ -843,7 +851,7 @@ export function ZunoApp() {
                               <div className="discover-bottom">
                                 <span>
                                   <Users size={14} />
-                                  {item.members} membros
+                                  Espaço local
                                 </span>
                                 <button
                                   className="button"
@@ -868,38 +876,7 @@ export function ZunoApp() {
 
             {view === "chat" && membersOpen && (
               <aside className="member-list" aria-label="Membros">
-                <h3>Moderação — 1</h3>
-                {members
-                  .filter((m) => m.role)
-                  .map((member) => (
-                    <button
-                      key={member.name}
-                      className="member-row"
-                      onClick={() => openDialog("members")}
-                    >
-                      <Avatar index={member.avatar} online />
-                      <span>
-                        <strong className="author-mod">{member.name}</strong>
-                        <small>{member.status}</small>
-                      </span>
-                    </button>
-                  ))}
-                <h3>Prévia de membros</h3>
-                {members
-                  .filter((m) => !m.role)
-                  .map((member) => (
-                    <button
-                      key={member.name}
-                      className="member-row"
-                      onClick={() => openDialog("members")}
-                    >
-                      <Avatar index={member.avatar} online />
-                      <span>
-                        <strong>{member.name}</strong>
-                        <small>{member.status}</small>
-                      </span>
-                    </button>
-                  ))}
+                <h3>Seu perfil</h3>
                 <button className="member-row" onClick={() => openDialog("settings")}>
                   <Avatar index={4} online />
                   <span>
@@ -911,18 +888,6 @@ export function ZunoApp() {
             )}
           </div>
         </div>
-        <button
-          className={`help-fab ${view === "chat" && membersOpen ? "over-members" : ""}`}
-          onClick={() => {
-            setView("chat");
-            setMobileNav(false);
-            setSummon((n) => n + 1);
-          }}
-          aria-label="Chamar o Zuno para ajudar"
-          title="Precisa de ajuda?"
-        >
-          ?
-        </button>
         <AnimatePresence>
           {toast && (
             <motion.div
@@ -1005,6 +970,11 @@ export function ZunoApp() {
             )}
             {dialog === "settings" && (
               <PreferencesPanel
+                onTour={() => {
+                  setDialog(null);
+                  requestStudioTour();
+                  setView("studio");
+                }}
                 value={draftPreferences}
                 onChange={setDraftPreferences}
                 error={formError}
@@ -1110,56 +1080,15 @@ export function ZunoApp() {
               </div>
             )}
             {dialog === "notifications" && (
-              <div className="form-stack">
-                <div className="notification-item">
-                  <span className="notice-icon">
-                    <Sparkles size={22} />
-                  </span>
-                  <div>
-                    <strong>Seu universo começa aqui.</strong>
-                    <p>Explore as comunidades, crie seu espaço e dê um oi no canal geral.</p>
-                    <small>Boas-vindas ao protótipo</small>
-                  </div>
-                </div>
-                <div className="notification-item">
-                  <span className="notice-icon green">
-                    <ShieldCheck size={22} />
-                  </span>
-                  <div>
-                    <strong>Você está numa prévia local.</strong>
-                    <p>
-                      As mensagens são salvas neste navegador. Outros usuários ainda não recebem o
-                      que você enviar.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  className="button primary"
-                  onClick={() => {
-                    setView("explore");
-                    setDialog(null);
-                  }}
-                >
-                  Explorar comunidades
-                  <Compass size={17} />
-                </button>
-              </div>
+              <p className="muted">
+                Nenhuma notificação. Os avisos das suas ações aparecem durante o uso.
+              </p>
             )}
 
             {dialog === "members" && (
               <div className="form-stack">
                 <p className="muted">{community.description}</p>
                 <div className="member-modal-list">
-                  {members.map((member) => (
-                    <div className="member-row" key={member.name}>
-                      <Avatar index={member.avatar} online />
-                      <span>
-                        <strong>{member.name}</strong>
-                        <small>{member.status}</small>
-                      </span>
-                      {member.role && <span className="mod-tag">MOD</span>}
-                    </div>
-                  ))}
                   <div className="member-row">
                     <Avatar index={4} online />
                     <span>
@@ -1170,8 +1099,7 @@ export function ZunoApp() {
                   </div>
                 </div>
                 <p className="form-note">
-                  Perfis ilustrativos para demonstrar a interface. Presença e membros reais serão
-                  conectados ao backend.
+                  Os participantes conectados aparecem no Studio e nos canais de voz.
                 </p>
               </div>
             )}

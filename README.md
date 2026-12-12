@@ -19,6 +19,10 @@ Este repositório contém o **frontend**. A API está no repositório separado [
 
 ## O que funciona
 
+O Studio apresenta um tutorial na primeira entrada. Para rever, use **Configurações → Atalhos** ou chame o mascote com **Alt+Z**. Foto/GIF e nick aparecem para os participantes reais da sala, inclusive na voz; o contorno verde indica atividade de áudio. Não há perfis nem comunidades de demonstração no início.
+
+Veja a [verificação com duas contas](docs/profile-presence-review-2026-12-11.md), incluindo os limites do teste e como reproduzi-lo.
+
 | Recurso                    | Comportamento nesta versão                                                                                               |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | Salas por convite          | Conta autenticada, criação de bancada e convite para edição compartilhada                                                |

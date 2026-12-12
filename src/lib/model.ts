@@ -44,108 +44,85 @@ export type Workspace = {
   preferences: Preferences;
 };
 
-export const catalog: Community[] = [
-  {
-    id: "orbita",
-    name: "Órbita criativa",
-    initials: "oc",
-    category: "Criatividade",
-    color: "violet",
-    members: "128",
-    description: "Um cantinho para trocar ideias, criar coisas e conhecer gente boa.",
-    channels: [
-      {
-        id: "geral",
-        name: "geral",
-        description: "Chega mais. Toda boa ideia começa com uma conversa.",
-      },
-      {
-        id: "apresentacoes",
-        name: "apresentações",
-        description: "Conta um pouco sobre você e o que gosta de criar.",
-      },
-      {
-        id: "inspiracoes",
-        name: "inspirações",
-        description: "Referências, descobertas e coisas que merecem ser compartilhadas.",
-      },
-      {
-        id: "projetos",
-        name: "mostre-seu-projeto",
-        description: "Seu próximo projeto favorito pode estar aqui.",
-      },
-    ],
-  },
-  {
-    id: "dev",
-    name: "Dev sem fronteiras",
-    initials: "</>",
-    category: "Tecnologia",
-    color: "cyan",
-    members: "256",
-    description: "Código, dúvidas e projetos construídos em boa companhia.",
-    channels: [
-      { id: "dev-geral", name: "geral", description: "Um espaço para aprender e construir junto." },
-      {
-        id: "frontend",
-        name: "frontend",
-        description: "Interfaces, acessibilidade e aquele detalhe que faz diferença.",
-      },
-      {
-        id: "backend",
-        name: "backend",
-        description: "APIs, arquitetura e o que acontece por trás das telas.",
-      },
-    ],
-  },
-  {
-    id: "after",
-    name: "Depois das seis",
-    initials: "✳",
-    category: "Jogos",
-    color: "pink",
-    members: "84",
-    description: "Fechou o notebook do trabalho? A próxima partida começa aqui.",
-    channels: [
-      { id: "after-geral", name: "geral", description: "Puxa uma cadeira e conta como foi o dia." },
-    ],
-  },
-  {
-    id: "lofi",
-    name: "Frequência lo-fi",
-    initials: "♫",
-    category: "Música",
-    color: "orange",
-    members: "92",
-    description: "Descobertas musicais, playlists e companhia para desacelerar.",
-    channels: [
-      { id: "lofi-geral", name: "descobertas", description: "Qual música não sai da sua cabeça?" },
-    ],
-  },
-  {
-    id: "estudo",
-    name: "Mais um capítulo",
-    initials: "mc",
-    category: "Estudos",
-    color: "green",
-    members: "67",
-    description: "Uma página de cada vez. Compartilhe leituras e encontre seu ritmo.",
-    channels: [
-      {
-        id: "estudo-geral",
-        name: "sala-de-estudos",
-        description: "Pequenos passos também levam longe.",
-      },
-    ],
-  },
-];
+export const personalWorkspace: Community = {
+  id: "personal",
+  name: "Sua bancada",
+  initials: "",
+  category: "Pessoal",
+  description: "Suas notas locais e seu acesso ao Studio.",
+  color: "violet",
+  members: "",
+  channels: [
+    {
+      id: "personal-notes",
+      name: "notas",
+      description:
+        "Anotações privadas deste navegador. Convide pessoas pelo Studio para colaborar.",
+    },
+  ],
+};
+const demoIds = new Set(["orbita", "dev", "after", "lofi", "estudo"]);
+const demoMessageIds = new Set([
+  "seed-1",
+  "seed-2",
+  "seed-3",
+  "intro-1",
+  "inspo-1",
+  "project-1",
+  "dev-1",
+]);
+const demoChannels = new Set([
+  "geral",
+  "apresentacoes",
+  "inspiracoes",
+  "projetos",
+  "dev-geral",
+  "frontend",
+  "backend",
+  "after-geral",
+  "lofi-geral",
+  "estudo-geral",
+]);
+
+export function removeDemoData(value: Workspace, preserve: string[] = []): Workspace {
+  const messages = Object.fromEntries(
+    Object.entries(value.messages).map(([id, list]) => [
+      id,
+      list.filter((m) => !demoMessageIds.has(m.id)),
+    ]),
+  );
+  const communities = value.communities
+    .filter(
+      (c) =>
+        !demoIds.has(c.id) ||
+        preserve.includes(c.id) ||
+        c.channels.some((ch) => !demoChannels.has(ch.id) || messages[ch.id]?.length),
+    )
+    .map((c) =>
+      demoIds.has(c.id)
+        ? {
+            ...c,
+            name: "Meu espaço",
+            initials: "ME",
+            description: "Seu trabalho preservado da versão anterior.",
+            members: "",
+          }
+        : c,
+    );
+  return {
+    ...value,
+    communities,
+    joined: value.joined.filter((id) => communities.some((c) => c.id === id)),
+    messages,
+  };
+}
 
 export const initialWorkspace: Workspace = {
   version: 1,
-  communities: catalog,
-  joined: ["orbita", "dev", "after"],
+  communities: [],
+  joined: [],
   preferences: {
-    name: "Pedro Igor",
+    name: "",
     status: "Criando algo novo",
     reducedMotion: false,
     effects: "balanced",
@@ -160,80 +137,7 @@ export const initialWorkspace: Workspace = {
     soundActions: true,
     quiet: false,
   },
-  messages: {
-    geral: [
-      {
-        id: "seed-1",
-        author: "Luna Martins",
-        avatar: 0,
-        content: "Bom dia, órbita! ✨ Tem coisa melhor que começar o dia com uma ideia nova?",
-        time: "09:41",
-        reactions: { "✨": { count: 4, selected: false }, "💜": { count: 2, selected: false } },
-      },
-      {
-        id: "seed-2",
-        author: "Rafa Costa",
-        avatar: 1,
-        content:
-          "Tô explorando umas referências de interfaces espaciais. Vidro, luz e um pouquinho de caos organizado 🪐",
-        time: "09:43",
-        reactions: { "🔥": { count: 3, selected: false } },
-      },
-      {
-        id: "seed-3",
-        author: "Bia Oliveira",
-        avatar: 2,
-        content:
-          "Esse é oficialmente meu novo lugar favorito da internet. Bora criar alguma coisa juntos?",
-        time: "09:45",
-        reactions: {},
-      },
-    ],
-    apresentacoes: [
-      {
-        id: "intro-1",
-        author: "Luna Martins",
-        avatar: 0,
-        content:
-          "Oi, eu sou a Luna! Gosto de design, café e projetos que começam com ‘e se…’. Qual é a sua?",
-        time: "09:12",
-        reactions: {},
-      },
-    ],
-    inspiracoes: [
-      {
-        id: "inspo-1",
-        author: "Rafa Costa",
-        avatar: 1,
-        content:
-          "Referência da semana: auroras, superfícies de vidro e cores que parecem sair da tela. O que tem inspirado vocês?",
-        time: "10:04",
-        reactions: { "🪐": { count: 3, selected: false } },
-      },
-    ],
-    projetos: [
-      {
-        id: "project-1",
-        author: "Bia Oliveira",
-        avatar: 2,
-        content:
-          "Espaço aberto para mostrar seu trabalho, mesmo que ainda esteja no começo. Conta o que você está construindo!",
-        time: "08:30",
-        reactions: {},
-      },
-    ],
-    "dev-geral": [
-      {
-        id: "dev-1",
-        author: "Theo Almeida",
-        avatar: 3,
-        content:
-          "Bem-vindo! Pode trazer aquela dúvida que você acha pequena. Alguém aqui provavelmente já passou por ela.",
-        time: "10:00",
-        reactions: {},
-      },
-    ],
-  },
+  messages: {},
 };
 
 export function toggleReaction(messages: Message[], id: string, emoji: string): Message[] {
@@ -262,7 +166,7 @@ export function normalizeChannel(value: string): string {
     .slice(0, 32);
 }
 
-export function decodeWorkspace(raw: string): Workspace | null {
+export function decodeWorkspace(raw: string, preserveCommunities: string[] = []): Workspace | null {
   try {
     const value = JSON.parse(raw) as Workspace;
     if (
@@ -274,7 +178,6 @@ export function decodeWorkspace(raw: string): Workspace | null {
     )
       return null;
     if (
-      !value.communities.length ||
       !value.communities.every(
         (c) =>
           typeof c.id === "string" &&
@@ -326,7 +229,7 @@ export function decodeWorkspace(raw: string): Workspace | null {
     ] as const) {
       if (typeof prefs[key] !== "boolean") prefs[key] = initialWorkspace.preferences[key];
     }
-    return { ...value, preferences: prefs };
+    return removeDemoData({ ...value, preferences: prefs }, preserveCommunities);
   } catch {
     return null;
   }

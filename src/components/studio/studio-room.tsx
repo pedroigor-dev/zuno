@@ -1,4 +1,5 @@
 "use client";
+import { StudioTour } from "./studio-tour";
 import { ParticipantAvatar } from "../participant-avatar";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import Link from "next/link";
@@ -278,6 +279,13 @@ function RoomWorkspace({
   const notesConflict = !!room && notesDirty && room.state.notesVersion !== notesBase;
   return (
     <div className={`studio-shell room-shell ${embedded ? "is-embedded" : ""}`}>
+      <StudioTour
+        ready={connected && !!room}
+        tab={tab}
+        showSide={showSide}
+        setTab={setTab}
+        setShowSide={setShowSide}
+      />
       {!embedded && <AmbientBackground reduced={reducedMotion} paused theme="violet" />}
       <header className="studio-top room-top">
         {embedded && (

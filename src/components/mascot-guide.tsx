@@ -1,16 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Compass, Hash, Sparkles, X } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 
 type Phase = "away" | "in" | "sit" | "out";
-type Action = "about" | "channel" | "explore";
+type Action = "tutorial";
 
-const KEY = "zuno.guide.seen";
 const FRAME = { idle: 6, blink: 7, waveA: 8, waveB: 9, breathe: 10 };
 const WALK = [2, 3, 4, 5];
 const WALK_MS = 2600;
-const RETURN_MS = 75000;
 
 export function MascotGuide({
   active,
@@ -32,9 +30,7 @@ export function MascotGuide({
   const [bubble, setBubble] = useState(false);
   const [hop, setHop] = useState(0);
   const [waving, setWaving] = useState(false);
-  const activeRef = useRef(active);
   const phaseRef = useRef(phase);
-  activeRef.current = active;
   phaseRef.current = phase;
 
   const still = () => reduced || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -48,40 +44,6 @@ export function MascotGuide({
     }
     setPhase("in");
   };
-
-  useEffect(() => {
-    if (!active || phase !== "away") return;
-    let seen = false;
-    try {
-      seen = sessionStorage.getItem(KEY) === "1";
-    } catch {}
-    if (seen) return;
-    const id = setTimeout(() => {
-      try {
-        sessionStorage.setItem(KEY, "1");
-      } catch {}
-      arrive();
-    }, 4500);
-    return () => clearTimeout(id);
-  }, [active, phase]);
-
-  useEffect(() => {
-    if (phase !== "away") return;
-    let timer = 0;
-    const reset = () => {
-      clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        if (activeRef.current) arrive();
-      }, RETURN_MS);
-    };
-    reset();
-    const events = ["pointerdown", "keydown", "wheel"] as const;
-    events.forEach((e) => window.addEventListener(e, reset, { passive: true }));
-    return () => {
-      clearTimeout(timer);
-      events.forEach((e) => window.removeEventListener(e, reset));
-    };
-  }, [phase]);
 
   useEffect(() => {
     if (phase !== "in" && phase !== "out") return;
@@ -134,9 +96,6 @@ export function MascotGuide({
   useEffect(() => {
     if (!summon) return;
     onSummoned();
-    try {
-      sessionStorage.setItem(KEY, "1");
-    } catch {}
     const current = phaseRef.current;
     if (current === "away") arrive();
     else if (current === "out") setPhase("in");
@@ -188,18 +147,14 @@ export function MascotGuide({
           </button>
           <strong>Oi! Eu sou o Zuno.</strong>
           <p>Precisa de uma ajudinha por aqui?</p>
+          <p>
+            Alt+Z me chama. No Studio, posso apresentar o quadro, código e tarefas sem interromper
+            sua chamada.
+          </p>
           <div className="guide-options">
-            <button onClick={() => choose("about")}>
+            <button onClick={() => choose("tutorial")}>
               <Sparkles size={14} />
-              Como tudo funciona
-            </button>
-            <button onClick={() => choose("channel")}>
-              <Hash size={14} />
-              Criar um canal
-            </button>
-            <button onClick={() => choose("explore")}>
-              <Compass size={14} />
-              Descobrir comunidades
+              Rever tutorial do Studio
             </button>
           </div>
           <button className="guide-later" onClick={leave}>

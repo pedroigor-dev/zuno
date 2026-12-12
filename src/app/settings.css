@@ -739,51 +739,207 @@
     padding-top: 12px;
   }
 }
-.studio-auth-gate.login-gate {
-  height: 100dvh;
-  min-height: 0;
-  overflow-y: auto;
-  justify-content: safe center;
-  gap: 16px;
-  color: var(--ink);
-  background:
-    radial-gradient(
-      ellipse at 50% 0%,
-      color-mix(in srgb, var(--a1) 22%, transparent),
-      transparent 66%
-    ),
-    var(--bg);
-}
-.studio-auth-gate .entry-options {
+
+.prism-login {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  width: min(100%, 340px);
-  gap: 12px;
-  flex-shrink: 0;
+  place-items: safe center;
+  overflow: auto;
+  height: 100dvh;
+  padding: 32px 18px;
+  color: #fff;
+  background: #060811;
+  color-scheme: dark;
+  text-align: center;
+}
+.embedded-login {
+  height: 100%;
+  min-height: min(620px, 100dvh);
+}
+.prism-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 55% 56%, #31346b88, transparent 43%),
+    radial-gradient(ellipse at 30% 14%, #121e3d, transparent 37%),
+    radial-gradient(ellipse at 70% 100%, #200d22, transparent 60%), #050712;
+}
+.prism-scene > div {
+  position: absolute;
+  inset: -10%;
+  transform: translate(var(--px, 0), var(--py, 0));
+  transition: transform 1.4s cubic-bezier(0.17, 0.8, 0.25, 1);
+  mix-blend-mode: screen;
+}
+.prism-scene > div:nth-child(2) {
+  transform: translate(calc(-1 * var(--px, 0px)), calc(-1 * var(--py, 0px)));
+}
+.prism-scene canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  animation: prism-drift 17s ease-in-out infinite alternate;
+}
+.prism-scene > div:nth-child(2) canvas {
+  animation-duration: 13s;
+  animation-direction: alternate-reverse;
+}
+.prism-scene > div:nth-child(3) canvas {
+  animation-duration: 21s;
+  animation-delay: -9s;
+}
+@keyframes prism-drift {
+  from {
+    transform: rotate(-5deg) translate3d(-3%, 2%, 0) scale(1.04);
+  }
+  48% {
+    transform: rotate(2deg) translate3d(3%, -3%, 0) scale(1.16, 1.04);
+  }
+  to {
+    transform: rotate(7deg) translate3d(1%, 4%, 0) scale(1.08, 1.18);
+  }
+}
+.prism-scene.still canvas {
+  animation: none;
+}
+.prism-scene.still > div {
+  transform: none;
+  transition: none;
+}
+.entry-glass {
+  position: relative;
+  width: min(100%, 438px);
+  padding: 46px 44px 38px;
+  border-radius: 34px;
+  border: 1px solid #fff4;
+  background:
+    linear-gradient(130deg, #ffffff19, #10132575 32%, #161b3477 65%, #c8c6ff13), #090d204d;
+  backdrop-filter: blur(28px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 #ffffff25,
+    0 24px 96px #0005;
+}
+.entry-glass > .z-glyph {
+  display: block;
+  margin-inline: auto;
+}
+.entry-glass h1 {
+  font: 700 clamp(32px, 4.5vw, 42px)/1.1 var(--f-ui);
+  letter-spacing: -0.055em;
+  margin: 22px 0 10px;
+  color: white;
+}
+.entry-glass p {
+  font-size: 16px;
+  margin: 0;
+  color: #f2efffda;
+}
+.entry-glass small {
+  display: block;
+  margin: 20px auto 0;
+  color: #e7eaffcc;
+  line-height: 1.5;
+  font-size: 13px;
+}
+.entry-options {
+  display: grid;
+  gap: 13px;
+  margin-top: 34px;
 }
 .entry-options :is(button, a) {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  min-height: 48px;
-  border-radius: 14px;
-  font-weight: 650;
-  color: var(--ink);
-  border: 1px solid var(--line);
+  gap: 12px;
+  min-height: 54px;
+  border-radius: 15px;
+  font-size: 16px;
+  font-weight: 600;
+  color: white;
+  border: 1px solid #ffffff64;
+  background: #11142566;
   text-decoration: none;
+  transition:
+    transform 0.2s,
+    background 0.2s,
+    box-shadow 0.2s;
 }
 .entry-options .auth-google {
-  background: white;
-  color: #202124;
-  border-color: #aaa;
+  color: #171825;
+  background: #fff;
 }
 .entry-options .auth-github {
-  background: #242830;
-  color: white;
+  background: #101222a8;
 }
 .entry-options :is(button, a):hover {
-  box-shadow: 0 0 0 2px var(--a1);
+  transform: translateY(-2px);
+  box-shadow:
+    0 6px 26px #858eff45,
+    inset 0 0 0 1px #fff6;
 }
-.studio-auth-gate > * {
-  flex-shrink: 0;
+.entry-options :is(button, a):active {
+  transform: scale(0.98);
+}
+.entry-options :focus-visible {
+  outline: 3px solid #96edff;
+  outline-offset: 4px;
+}
+.entry-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #e6e5f7ce;
+  font-size: 14px;
+  margin: 3px 0;
+}
+.entry-divider::before,
+.entry-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: #fff3;
+}
+.entry-glass > [role],
+.entry-glass > .studio-primary {
+  margin-top: 18px;
+}
+.entry-glass [role="alert"] button {
+  text-decoration: underline;
+}
+@media (max-width: 520px), (max-height: 650px) {
+  .prism-login {
+    padding: 18px 14px;
+  }
+  .entry-glass {
+    padding: 30px clamp(18px, 6vw, 32px);
+    border-radius: 26px;
+  }
+  .entry-glass h1 {
+    margin-top: 12px;
+  }
+  .entry-options {
+    margin-top: 24px;
+    gap: 10px;
+  }
+  .entry-glass .z-glyph {
+    width: 48px;
+    height: 48px;
+  }
+  .entry-options :is(button, a) {
+    min-height: 48px;
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prism-scene canvas {
+    animation: none;
+  }
+  .entry-options :is(button, a) {
+    transition: none;
+    transform: none !important;
+  }
 }

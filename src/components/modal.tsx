@@ -39,6 +39,7 @@ export function Modal({
       onCancel={(event) => {
         // Let the owner decide whether closing is allowed (for example while saving).
         event.preventDefault();
+        event.stopPropagation();
         onClose();
       }}
       onClick={(e) => {

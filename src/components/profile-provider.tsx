@@ -1,4 +1,5 @@
 "use client";
+import { MediaReview } from "./media-review";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { API_URL } from "@/lib/studio-client";
 import { useStudioAuth } from "./studio/studio-auth";
@@ -31,6 +32,7 @@ export function ProfilePhoto() {
   const { avatar, setAvatar } = useProfile();
   const { account } = useStudioAuth();
   const { reducedMotion, effects } = useExperience();
+  const [file, setFile] = useState<File>();
   const [previewAnimation, setPreviewAnimation] = useState(false);
   const [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
@@ -60,6 +62,18 @@ export function ProfilePhoto() {
   return (
     <fieldset className="profile-photo">
       <legend>Foto de perfil</legend>
+      {file && (
+        <MediaReview
+          kind="avatar"
+          file={file}
+          name=""
+          cancel={() => setFile(undefined)}
+          apply={() => {
+            setFile(undefined);
+            void save(file);
+          }}
+        />
+      )}
       <div className="profile-photo-row">
         {avatar ? (
           <img
@@ -89,7 +103,7 @@ export function ProfilePhoto() {
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 e.target.value = "";
-                if (file) void save(file);
+                if (file) setFile(file);
               }}
             />
           </label>
@@ -102,7 +116,7 @@ export function ProfilePhoto() {
       </div>
       <small>
         {account?.user
-          ? "PNG, JPEG, WebP ou GIF · até 5 MB e 60 quadros. A foto é salva imediatamente na sua conta e pode ser vista por quem tiver seu link."
+          ? "PNG, JPEG, WebP ou GIF · até 5 MB e 60 quadros. Ao aplicar, a foto é salva na sua conta e pode ser vista por quem tiver seu link."
           : "Entre na sua conta pelo Studio para adicionar uma foto."}
       </small>
       {notice && <p role="status">{notice}</p>}

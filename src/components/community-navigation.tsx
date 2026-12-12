@@ -1,7 +1,17 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Hash, Plus, Search, Settings, Users, Wifi, WifiOff } from "lucide-react";
+import {
+  ChevronDown,
+  Hash,
+  Plus,
+  Search,
+  Settings,
+  Users,
+  Wifi,
+  WifiOff,
+  UserPlus,
+} from "lucide-react";
 import { useStudioAuth } from "./studio/studio-auth";
 import { ServerBanner } from "./welcome-banner";
 import type { Community } from "@/lib/model";
@@ -52,10 +62,12 @@ export function CommunityHeader({
   theme,
   reduced,
   onAction,
+  onInvite,
 }: {
   community: Community;
   theme: Theme;
   reduced: boolean;
+  onInvite?: () => void;
   onAction: (action: "channel" | "search" | "members" | "settings" | "community-settings") => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -94,9 +106,40 @@ export function CommunityHeader({
         expanded={open}
         onOpen={() => setOpen(!open)}
       />
+      {onInvite && (
+        <button
+          type="button"
+          className="banner-invite"
+          title="Convidar para comunidade"
+          aria-label="Convidar para comunidade"
+          onClick={() => {
+            setOpen(false);
+            onInvite();
+          }}
+        >
+          <UserPlus size={18} />
+        </button>
+      )}
       {open && (
         <div className="community-actions" role="group" aria-label="Ações da comunidade">
-          <strong>{community.name}</strong>
+          {onInvite && (
+            <button
+              className="menu-invite"
+              onClick={() => {
+                setOpen(false);
+                onInvite();
+              }}
+            >
+              <UserPlus size={17} />
+              Convidar pessoas
+            </button>
+          )}
+          {community.shared && (
+            <button onClick={() => choose("community-settings")}>
+              <Settings size={17} />
+              Configurações da comunidade
+            </button>
+          )}
           {(!community.shared || community.permissions?.includes("manageChannels")) && (
             <button onClick={() => choose("channel")}>
               <Hash size={17} /> Criar canal <Plus size={14} />
@@ -106,17 +149,12 @@ export function CommunityHeader({
             <Search size={17} /> Buscar na comunidade <kbd>Ctrl K</kbd>
           </button>
           <button onClick={() => choose("members")}>
-            <Users size={17} /> Sobre a comunidade
+            <Users size={17} /> Ver membros
           </button>
-          {community.shared && (
-            <button onClick={() => choose("community-settings")}>
-              <Settings size={17} />
-              Configurações da comunidade
-            </button>
-          )}
+
           <hr />
           <button onClick={() => choose("settings")}>
-            <Settings size={17} /> Minhas preferências
+            <Settings size={17} /> Configurações do usuário
           </button>
         </div>
       )}

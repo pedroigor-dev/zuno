@@ -1,4 +1,7 @@
 "use client";
+import { SettingsNavigation } from "./settings-navigation";
+import { useProfile } from "./profile-provider";
+import { ParticipantAvatar } from "./participant-avatar";
 import { ToggleSetting } from "./toggle-setting";
 import { VoiceSettings } from "./voice-settings";
 import { ProfilePhoto } from "./profile-provider";
@@ -9,6 +12,7 @@ import {
   UserRound,
   Palette,
   Volume2,
+  Mic,
   Accessibility,
   Keyboard,
   Moon,
@@ -22,7 +26,7 @@ const sections = [
   ["profile", "Meu perfil", UserRound],
   ["appearance", "Aparência", Palette],
   ["sounds", "Sons e foco", Volume2],
-  ["voice", "Voz", Volume2],
+  ["voice", "Voz", Mic],
   ["accessibility", "Acessibilidade", Accessibility],
   ["shortcuts", "Atalhos", Keyboard],
 ] as const;
@@ -52,13 +56,19 @@ export function PreferencesPanel({
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const content = useRef<HTMLDivElement>(null);
-  const nav = useRef<HTMLElement>(null);
+  const { avatar } = useProfile();
   useEffect(() => {
     if (content.current) content.current.scrollTop = 0;
   }, [section]);
   useEffect(() => {
     if (notice && !saving)
-      nav.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+      Array.from(
+        content.current
+          ?.closest("fieldset")
+          ?.querySelectorAll<HTMLElement>('nav [aria-current="page"],nav input,nav select') ?? [],
+      )
+        .find((el) => el.offsetWidth > 0)
+        ?.focus();
   }, [notice, saving]);
   const dirty =
     Object.keys(saved).some(
@@ -67,6 +77,9 @@ export function PreferencesPanel({
     Object.keys(savedVoice).some(
       (key) => voice[key as keyof VoicePreferences] !== savedVoice[key as keyof VoicePreferences],
     );
+  useEffect(() => {
+    if (dirty) setNotice("");
+  }, [dirty]);
   useEffect(() => {
     onPendingChange(dirty || saving);
     return () => onPendingChange(false);
@@ -143,19 +156,31 @@ export function PreferencesPanel({
     >
       <fieldset className="preferences-fields" disabled={saving}>
         <div className="preferences-layout">
-          <nav ref={nav} className="preferences-nav" aria-label="Categorias de configurações">
-            {sections.map(([id, label, Icon]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={section === id}
-                onClick={() => setSection(id)}
-              >
-                <Icon size={17} />
-                {label}
-              </button>
-            ))}
-          </nav>
+          <SettingsNavigation
+            label="Categorias de configurações"
+            active={section}
+            select={setSection}
+            identity={
+              <>
+                <ParticipantAvatar name={value.name || "Você"} avatar={avatar} />
+                <strong>{value.name || "Você"}</strong>
+              </>
+            }
+            items={sections.map(([id, name, Icon], i) => ({
+              id,
+              name,
+              Icon,
+              group: i === 0 ? "Conta" : i < 4 ? "Aplicativo" : "Preferências",
+              keywords: [
+                "foto avatar gif nome status",
+                "tema fonte cores mensagens",
+                "notificações volume",
+                "microfone alto-falante volume entrada saída",
+                "efeitos movimento",
+                "teclado tutorial",
+              ][i],
+            }))}
+          />
           <div ref={content} className="preferences-content">
             <h3>{sections.find((s) => s[0] === section)?.[1]}</h3>
             {section === "voice" && <VoiceSettings value={voice} onChange={setVoice} />}
@@ -188,8 +213,8 @@ export function PreferencesPanel({
                 <fieldset className="theme-field">
                   <legend>Tema da interface</legend>
                   <p className="muted">
-                    Prévia imediata. Sistema acompanha o tema do Windows e pode coincidir com Claro
-                    ou Escuro. Salve para manter suas escolhas.
+                    Prévia imediata. Sistema acompanha o tema do dispositivo e pode coincidir com
+                    Claro ou Escuro. Salve para manter suas escolhas.
                   </p>
                   <div className="appearance-options">
                     {(
@@ -436,7 +461,7 @@ export function PreferencesPanel({
             )}
           </div>
         </div>
-        {(dirty || error) && (
+        {dirty && (
           <footer className="preferences-savebar" aria-label="Alterações pendentes">
             <div role="status" aria-live="polite">
               {error ? (

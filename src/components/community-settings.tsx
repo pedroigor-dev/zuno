@@ -1,5 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { Modal } from "./modal";
+import { SettingsNavigation } from "./settings-navigation";
+import { MediaReview } from "./media-review";
+import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Shield, Users, Hash, Smile, Link, Folder, Settings } from "lucide-react";
 import type { Community, CommunityRole, Channel } from "@/lib/model";
 import { communityRequest, uploadCommunityMedia } from "@/lib/community-client";
@@ -34,6 +37,14 @@ export function CommunitySettings({
   userId?: string;
   onRefresh: () => Promise<unknown>;
 }) {
+  const [confirmation, setConfirmation] = useState<{
+    title: string;
+    action: string;
+    work: () => Promise<unknown>;
+  }>();
+  function ask(title: string, action: string, work: () => Promise<unknown>) {
+    setConfirmation({ title, action, work });
+  }
   const [tab, setTab] = useState("overview"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -64,14 +75,37 @@ export function CommunitySettings({
   } | null>(null);
   const [reason, setReason] = useState("");
   const can = (permission: string) => !!c.permissions?.includes(permission);
-  async function load() {
-    if (can("manageCommunity")) setAssets(await communityRequest(`/${c.id}/assets`));
-    if (can("inviteMembers")) setInvites(await communityRequest(`/${c.id}/invites`));
-    if (can("banMembers")) setBans(await communityRequest(`/${c.id}/bans`));
-  }
+  const content = useRef<HTMLElement>(null);
+  const [memberQuery, setMemberQuery] = useState("");
+  const [upload, setUpload] = useState<{ file: File; kind: "banner" | "icon" | "emoji" }>();
+  const [reload, setReload] = useState(0);
   useEffect(() => {
-    void load().catch((e) => setError(e.message));
-  }, [c.id, tab]);
+    if (content.current) content.current.scrollTop = 0;
+    setModeration(null);
+  }, [tab]);
+  useEffect(() => {
+    let current = true;
+    async function load() {
+      if (tab === "media" && can("manageCommunity")) {
+        const data = await communityRequest(`/${c.id}/assets`);
+        if (current) setAssets(data);
+      }
+      if (tab === "invites" && can("inviteMembers")) {
+        const data = await communityRequest(`/${c.id}/invites`);
+        if (current) setInvites(data);
+      }
+      if (tab === "bans" && can("banMembers")) {
+        const data = await communityRequest(`/${c.id}/bans`);
+        if (current) setBans(data);
+      }
+    }
+    void load().catch((e) => {
+      if (current) setError(e.message);
+    });
+    return () => {
+      current = false;
+    };
+  }, [c.id, tab, reload, c.permissions?.join(",")]);
   async function run(work: () => Promise<unknown>, text = "Alterações salvas.") {
     if (busy) return;
     setBusy(true);
@@ -80,7 +114,7 @@ export function CommunitySettings({
     try {
       await work();
       await onRefresh();
-      await load();
+      setReload((x) => x + 1);
       setSuccess(text);
     } catch (e) {
       setError((e as Error).message);
@@ -92,24 +126,87 @@ export function CommunitySettings({
     communityRequest(`/${c.id}${path}`, method, body);
   return (
     <div className="community-settings">
-      <nav aria-label="Configurações da comunidade">
-        {tabs.map(({ id, name, Icon }) => (
-          <button
-            key={id}
-            className={tab === id ? "active" : ""}
-            aria-current={tab === id ? "page" : undefined}
-            onClick={() => {
-              setTab(id);
-              setError("");
-              setSuccess("");
+      {confirmation && (
+        <Modal title={confirmation.title} onClose={() => setConfirmation(undefined)}>
+          <div className="community-actions-row">
+            <button
+              className="button subtle"
+              type="button"
+              onClick={() => setConfirmation(undefined)}
+            >
+              Cancelar
+            </button>
+            <button
+              className="button danger"
+              type="button"
+              onClick={() => {
+                setConfirmation(undefined);
+                void run(confirmation.work);
+              }}
+            >
+              {confirmation.action}
+            </button>
+          </div>
+        </Modal>
+      )}
+      <SettingsNavigation
+        label="Configurações da comunidade"
+        active={tab}
+        select={(id) => {
+          if (!busy) {
+            setTab(id);
+            setError("");
+            setSuccess("");
+          }
+        }}
+        identity={
+          <>
+            {c.icon && <CommunityImage asset={c.icon} alt="" />}
+            <strong>{c.name}</strong>
+          </>
+        }
+        items={[
+          "overview",
+          "channels",
+          "emoji",
+          "roles",
+          "members",
+          "invites",
+          "bans",
+          "media",
+        ].map((id, i) => ({
+          ...tabs.find((t) => t.id === id)!,
+          group: i < 3 ? "Comunidade" : i < 6 ? "Pessoas" : "Administração",
+          keywords: (
+            {
+              overview: "nome descrição ícone capa banner",
+              roles: "permissões",
+              members: "expulsar banir",
+              media: "arquivos",
+            } as Record<string, string>
+          )[id],
+        }))}
+      />
+      <section ref={content} className="community-settings-content">
+        {upload && (
+          <MediaReview
+            {...upload}
+            name={c.name}
+            cancel={() => setUpload(undefined)}
+            apply={() => {
+              setUpload(undefined);
+              void run(async () => {
+                await uploadCommunityMedia(
+                  c.id,
+                  upload.kind,
+                  upload.file,
+                  upload.kind === "emoji" ? emojiName : upload.file.name,
+                );
+                if (upload.kind === "emoji") setEmojiName("");
+              }, "Imagem salva.");
             }}
-          >
-            <Icon size={17} />
-            {name}
-          </button>
-        ))}
-      </nav>
-      <section className="community-settings-content">
+          />
+        )}
         <div className="community-section-heading">
           <span className="eyebrow">{c.name}</span>
           <h3>{tabs.find((t) => t.id === tab)?.name}</h3>
@@ -125,14 +222,21 @@ export function CommunitySettings({
                 )}
                 <div className="community-brand-caption">
                   {c.icon && <CommunityImage asset={c.icon} alt="Ícone" />}
-                  <strong>{c.name}</strong>
+                  <strong>{name || c.name}</strong>
                 </div>
               </div>
               <form
                 className="form-stack"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  void run(() => request("/settings", "PATCH", { name, description }));
+                  void run(async () => {
+                    await request("/settings", "PATCH", {
+                      name: name.trim(),
+                      description: description.trim(),
+                    });
+                    setName(name.trim());
+                    setDescription(description.trim());
+                  });
                 }}
               >
                 <label>
@@ -155,38 +259,61 @@ export function CommunitySettings({
                     disabled={!can("manageCommunity")}
                   />
                 </label>
-                {can("manageCommunity") && (
-                  <button className="button primary">Salvar comunidade</button>
+                {can("manageCommunity") && (name !== c.name || description !== c.description) && (
+                  <div className="community-actions-row">
+                    <button
+                      type="button"
+                      className="button subtle"
+                      onClick={() => {
+                        setName(c.name);
+                        setDescription(c.description);
+                        setError("");
+                      }}
+                    >
+                      Redefinir
+                    </button>
+                    <button className="button primary">Salvar comunidade</button>
+                  </div>
                 )}
               </form>
               {can("manageCommunity") && (
                 <div className="community-upload-grid">
                   {(["icon", "banner"] as const).map((kind) => (
-                    <label key={kind} className="community-upload">
-                      <ImagePlus size={24} />
-                      <strong>{kind === "icon" ? "Trocar ícone" : "Trocar capa"}</strong>
-                      <small>Imagem ou GIF · até 5 MB</small>
-                      <input
-                        aria-label={kind === "icon" ? "Enviar ícone" : "Enviar capa"}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/gif"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = "";
-                          if (file) void run(() => uploadCommunityMedia(c.id, kind, file));
-                        }}
-                      />
+                    <div key={kind} className="community-upload">
+                      <label>
+                        <ImagePlus size={24} />
+                        <strong>{kind === "icon" ? "Trocar ícone" : "Trocar capa"}</strong>
+                        <small>
+                          {kind === "banner" ? "960 × 540 recomendado" : "Imagem quadrada"} · até 5
+                          MB
+                        </small>
+                        <input
+                          aria-label={kind === "icon" ? "Enviar ícone" : "Enviar capa"}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            if (file) setUpload({ file, kind });
+                          }}
+                        />
+                      </label>{" "}
                       {c[kind] && (
                         <button
+                          className="button danger"
                           type="button"
                           onClick={() =>
-                            void run(() => request(`/assets/${c[kind]!.id}`, "DELETE"))
+                            ask(
+                              kind === "banner" ? "Remover a capa?" : "Remover o ícone?",
+                              "Remover",
+                              () => request(`/assets/${c[kind]!.id}`, "DELETE"),
+                            )
                           }
                         >
                           Remover
                         </button>
                       )}
-                    </label>
+                    </div>
                   ))}
                 </div>
               )}
@@ -205,6 +332,7 @@ export function CommunitySettings({
                 {(c.roles || []).map((r) => (
                   <button
                     key={r.id}
+                    disabled={!owner}
                     onClick={() => setRole({ ...r })}
                     className={role.id === r.id ? "active" : ""}
                   >
@@ -281,11 +409,14 @@ export function CommunitySettings({
                         className="button danger"
                         type="button"
                         onClick={() => {
-                          if (confirm("Excluir este cargo de todos os membros?"))
-                            void run(async () => {
+                          ask(
+                            `Excluir o cargo ${role.name} de todos os membros?`,
+                            "Excluir cargo",
+                            async () => {
                               await request(`/roles/${role.id}`, "DELETE");
                               setRole({ id: "", name: "", color: "#a855f7", permissions: [] });
-                            });
+                            },
+                          );
                         }}
                       >
                         Excluir
@@ -303,81 +434,96 @@ export function CommunitySettings({
           )}
           {tab === "members" && (
             <div className="community-member-list">
-              {c.participants?.map((m) => (
-                <article key={m.id}>
-                  <div className="community-member-heading">
-                    <ParticipantAvatar name={m.name} avatar={m.avatar} />
-                    <strong>{m.name}</strong>
-                    {m.id === c.ownerId && <span className="role-badge">Dono</span>}
-                  </div>
-                  <div className="community-role-list">
-                    {c.roles?.map((r) => {
-                      const selected =
-                        c.assignments?.some((a) => a.role_id === r.id && a.user_id === m.id) ||
-                        false;
-                      return (
-                        <label key={r.id} className="community-check">
-                          <input
-                            type="checkbox"
-                            disabled={!owner || m.id === c.ownerId}
-                            checked={selected}
-                            onChange={(e) =>
-                              void run(() =>
-                                request(`/members/${m.id}/roles`, "PATCH", {
-                                  roles: e.target.checked
-                                    ? [
-                                        ...(c.assignments || [])
-                                          .filter((a) => a.user_id === m.id)
+              <input
+                className="member-filter"
+                type="search"
+                aria-label="Buscar membros"
+                placeholder="Buscar membros"
+                value={memberQuery}
+                onChange={(e) => setMemberQuery(e.target.value)}
+              />
+              {!c.participants?.some((m) =>
+                m.name.toLowerCase().includes(memberQuery.trim().toLowerCase()),
+              ) && <p>Nenhum membro encontrado.</p>}
+              {c.participants
+                ?.filter((m) => m.name.toLowerCase().includes(memberQuery.trim().toLowerCase()))
+                .map((m) => (
+                  <article key={m.id}>
+                    <div className="community-member-heading">
+                      <ParticipantAvatar name={m.name} avatar={m.avatar} />
+                      <strong>{m.name}</strong>
+                      {m.id === c.ownerId && <span className="role-badge">Dono</span>}
+                    </div>
+                    <div className="community-role-list">
+                      {c.roles?.map((r) => {
+                        const selected =
+                          c.assignments?.some((a) => a.role_id === r.id && a.user_id === m.id) ||
+                          false;
+                        return (
+                          <label key={r.id} className="community-check">
+                            <input
+                              type="checkbox"
+                              disabled={!owner || m.id === c.ownerId}
+                              checked={selected}
+                              onChange={(e) =>
+                                void run(() =>
+                                  request(`/members/${m.id}/roles`, "PATCH", {
+                                    roles: e.target.checked
+                                      ? [
+                                          ...(c.assignments || [])
+                                            .filter((a) => a.user_id === m.id)
+                                            .map((a) => a.role_id),
+                                          r.id,
+                                        ]
+                                      : (c.assignments || [])
+                                          .filter((a) => a.user_id === m.id && a.role_id !== r.id)
                                           .map((a) => a.role_id),
-                                        r.id,
-                                      ]
-                                    : (c.assignments || [])
-                                        .filter((a) => a.user_id === m.id && a.role_id !== r.id)
-                                        .map((a) => a.role_id),
-                                }),
-                              )
-                            }
-                          />
-                          <span style={{ color: r.color }}>{r.name}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                  {m.id !== c.ownerId &&
-                    m.id !== userId &&
-                    (owner ||
-                      !(c.roles || []).some(
-                        (r) =>
-                          r.permissions.some((p) => p === "kickMembers" || p === "banMembers") &&
-                          c.assignments?.some((a) => a.user_id === m.id && a.role_id === r.id),
-                      )) && (
-                      <div className="community-actions-row">
-                        {can("kickMembers") && (
-                          <button
-                            className="button danger"
-                            onClick={() => {
-                              setModeration({ id: m.id, name: m.name, action: "kick" });
-                              setReason("");
-                            }}
-                          >
-                            Expulsar {m.name}
-                          </button>
-                        )}
-                        {can("banMembers") && (
-                          <button
-                            className="button danger"
-                            onClick={() => {
-                              setModeration({ id: m.id, name: m.name, action: "ban" });
-                              setReason("");
-                            }}
-                          >
-                            Banir {m.name}
-                          </button>
-                        )}
-                      </div>
-                    )}
-                </article>
-              ))}
+                                  }),
+                                )
+                              }
+                            />
+                            <span style={{ color: r.color }}>{r.name}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {m.id !== c.ownerId &&
+                      m.id !== userId &&
+                      (owner ||
+                        !(c.roles || []).some(
+                          (r) =>
+                            r.permissions.some((p) => p === "kickMembers" || p === "banMembers") &&
+                            c.assignments?.some((a) => a.user_id === m.id && a.role_id === r.id),
+                        )) && (
+                        <div className="community-actions-row">
+                          {can("kickMembers") && (
+                            <button
+                              className="button danger"
+                              onClick={() => {
+                                setSuccess("");
+                                setModeration({ id: m.id, name: m.name, action: "kick" });
+                                setReason("");
+                              }}
+                            >
+                              Expulsar {m.name}
+                            </button>
+                          )}
+                          {can("banMembers") && (
+                            <button
+                              className="button danger"
+                              onClick={() => {
+                                setSuccess("");
+                                setModeration({ id: m.id, name: m.name, action: "ban" });
+                                setReason("");
+                              }}
+                            >
+                              Banir {m.name}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                  </article>
+                ))}
               {moderation && (
                 <form
                   className="form-stack community-moderation-confirm"
@@ -407,6 +553,7 @@ export function CommunitySettings({
                   <label>
                     Motivo (opcional)
                     <input
+                      autoFocus
                       maxLength={300}
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
@@ -458,7 +605,12 @@ export function CommunitySettings({
             <>
               <div className="community-role-list">
                 {c.channels.map((ch) => (
-                  <button key={ch.id} onClick={() => setChannel({ ...ch })}>
+                  <button
+                    disabled={!can("manageChannels")}
+                    className={channel?.id === ch.id ? "active" : ""}
+                    key={ch.id}
+                    onClick={() => setChannel({ ...ch })}
+                  >
                     {ch.private ? "🔒" : "#"} {ch.name}
                   </button>
                 ))}
@@ -554,11 +706,14 @@ export function CommunitySettings({
                             type="button"
                             className="button danger"
                             onClick={() => {
-                              if (confirm("Excluir este canal e todas as suas mensagens?"))
-                                void run(async () => {
+                              ask(
+                                `Excluir #${channel.name} e todas as mensagens?`,
+                                "Excluir canal",
+                                async () => {
                                   await request(`/channels/${channel.id}`, "DELETE");
                                   setChannel(null);
-                                });
+                                },
+                              );
                             }}
                           >
                             Excluir canal
@@ -587,7 +742,13 @@ export function CommunitySettings({
                     <CommunityImage asset={e} alt={`:${e.name}:`} />
                     <small>:{e.name}:</small>
                     {can("manageCommunity") && (
-                      <button onClick={() => void run(() => request(`/assets/${e.id}`, "DELETE"))}>
+                      <button
+                        onClick={() =>
+                          ask(`Remover :${e.name}:?`, "Remover emoji", () =>
+                            request(`/assets/${e.id}`, "DELETE"),
+                          )
+                        }
+                      >
                         Remover
                       </button>
                     )}
@@ -616,11 +777,7 @@ export function CommunitySettings({
                       onChange={(e) => {
                         const f = e.target.files?.[0];
                         e.target.value = "";
-                        if (f)
-                          void run(async () => {
-                            await uploadCommunityMedia(c.id, "emoji", f, emojiName);
-                            setEmojiName("");
-                          });
+                        if (f) setUpload({ file: f, kind: "emoji" });
                       }}
                     />
                   </label>
@@ -669,13 +826,17 @@ export function CommunitySettings({
                     </p>
                   ))}
                   <button
+                    disabled={!invites.length}
                     className="button danger"
                     onClick={() => {
-                      if (confirm("Invalidar todos os links de convite desta comunidade?"))
-                        void run(async () => {
+                      ask(
+                        "Invalidar todos os convites da comunidade?",
+                        "Revogar convites",
+                        async () => {
                           await request("/invites", "DELETE");
                           setInvite("");
-                        }, "Convites revogados.");
+                        },
+                      );
                     }}
                   >
                     Revogar todos os convites
@@ -688,12 +849,9 @@ export function CommunitySettings({
           )}
           {tab === "media" && (
             <>
-              <p>
-                Imagens ficam fora do banco. Limite desta versão: 100 MB ou 500 arquivos por
-                comunidade, com até 5 MB por upload.
-              </p>
+              <p>Até 100 MB ou 500 arquivos por comunidade, com até 5 MB por upload.</p>
               <p className="muted">
-                Abaixo: ícones, capas, emojis e anexos que não estão ligados a mensagens. Exclua uma
+                Ícones, capas, emojis e anexos que não estão ligados a mensagens. Exclua uma
                 mensagem primeiro para liberar seu anexo aqui.
               </p>
               {can("manageCommunity") ? (
@@ -702,14 +860,23 @@ export function CommunitySettings({
                     <span>
                       {a.name}
                       <small>
-                        {a.kind} · {(a.bytes / 1024).toFixed(0)} KB
+                        {(
+                          {
+                            icon: "Ícone",
+                            banner: "Capa",
+                            attachment: "Anexo",
+                            emoji: "Emoji",
+                          } as Record<string, string>
+                        )[a.kind] || a.kind}{" "}
+                        · {a.bytes < 1024 ? `${a.bytes} B` : `${Math.round(a.bytes / 1024)} KB`}
                       </small>
                     </span>
                     <button
                       className="button"
                       onClick={() => {
-                        if (confirm(`Remover ${a.name}?`))
-                          void run(() => request(`/assets/${a.id}`, "DELETE"));
+                        ask(`Remover ${a.name}?`, "Remover arquivo", () =>
+                          request(`/assets/${a.id}`, "DELETE"),
+                        );
                       }}
                     >
                       Remover
@@ -722,17 +889,19 @@ export function CommunitySettings({
             </>
           )}
         </fieldset>
-        {busy && <p role="status">Salvando…</p>}
-        {error && (
-          <p role="alert" className="form-error">
-            {error}
-          </p>
-        )}
-        {success && (
-          <p role="status" className="community-save-success">
-            {success}
-          </p>
-        )}
+        <div className="community-feedback">
+          {busy && <p role="status">Salvando…</p>}
+          {error && (
+            <p role="alert" className="form-error">
+              {error}
+            </p>
+          )}
+          {success && (
+            <p role="status" className="community-save-success">
+              {success}
+            </p>
+          )}
+        </div>{" "}
       </section>
     </div>
   );

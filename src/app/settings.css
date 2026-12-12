@@ -11,14 +11,14 @@
   background: color-mix(in srgb, var(--bg) 95%, var(--accent) 5%);
   backdrop-filter: none;
 }
-.modal-settings .modal-inner {
+.modal-settings > .modal-inner {
   display: flex;
   flex-direction: column;
   height: 100%;
   padding: 0;
   min-height: 0;
 }
-.modal-settings .modal-heading {
+.modal-settings > .modal-inner > .modal-heading {
   flex: 0 0 auto;
   align-items: center;
   margin: 0;
@@ -26,7 +26,7 @@
   padding: 12px 24px;
   border-bottom: 1px solid var(--line);
 }
-.modal-settings .modal-heading h2 {
+.modal-settings > .modal-inner > .modal-heading h2 {
   margin: 0;
   font-size: 18px;
   letter-spacing: -0.3px;
@@ -303,7 +303,7 @@
     border-radius: 0;
     border: 0;
   }
-  .modal-settings .modal-heading {
+  .modal-settings > .modal-inner > .modal-heading {
     min-height: 56px;
     padding: 10px 18px;
   }
@@ -335,4 +335,353 @@
     padding: 12px 18px max(12px, env(safe-area-inset-bottom));
     gap: 10px;
   }
+}
+:root {
+  --cover-shade: linear-gradient(
+    180deg,
+    rgba(5, 3, 12, 0.72),
+    rgba(5, 3, 12, 0.32) 28%,
+    transparent 62%
+  );
+}
+.community-header .server-banner:has(.community-cover-image) {
+  height: auto;
+  aspect-ratio: 16/9;
+}
+.community-header .server-banner:has(.community-cover-image)::after {
+  background: var(--cover-shade);
+}
+.community-header:has(.banner-invite) .server-banner {
+  padding-right: 52px;
+}
+.server-banner-name strong {
+  flex: 0 1 auto;
+}
+.banner-invite {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  color: white;
+  filter: drop-shadow(0 1px 3px #0008);
+}
+.banner-invite:hover {
+  background: #ffffff24;
+}
+.community-actions {
+  z-index: 3;
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+}
+.community-actions .menu-invite {
+  color: var(--accent-bright);
+}
+.modal-settings .settings-links {
+  gap: 3px;
+  padding: 18px 14px;
+}
+.settings-identity,
+.settings-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.settings-identity {
+  padding: 4px 8px 12px;
+}
+.settings-identity img {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.settings-identity strong,
+.community-brand-caption strong,
+.review-banner strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.settings-search,
+.member-filter {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 0 10px;
+  min-height: 40px;
+  width: 100%;
+}
+.settings-search input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  background: none;
+  color: inherit;
+  border: 0;
+  outline: none;
+  font-size: 14px;
+}
+.settings-search:focus-within {
+  border-color: var(--accent-bright);
+}
+.settings-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.modal-settings .settings-links .settings-search button {
+  padding: 4px;
+  min-height: 28px;
+}
+.settings-nav-item small,
+.settings-links > small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 18px 12px 7px;
+}
+.modal-settings .settings-nav-item button {
+  width: 100%;
+  font-weight: 500;
+  gap: 11px;
+}
+.modal-settings .settings-links button.active {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  color: var(--ink);
+  font-weight: 650;
+}
+.modal-settings .settings-links button:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+}
+.modal-settings :is(.button, .photo-upload-label, .community-invite-button) {
+  min-height: 38px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 9px 16px;
+  letter-spacing: normal;
+  box-shadow: none;
+}
+.modal-settings :is(.button.primary, .photo-upload-label) {
+  background: color-mix(in srgb, var(--accent) 72%, #392198);
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+.modal-settings :is(.button.primary, .photo-upload-label):hover {
+  filter: brightness(1.12);
+}
+.modal-settings .button.danger {
+  color: var(--ink);
+  border: 1px solid #ea476b88;
+  background: #ea476b18;
+}
+.modal-settings .button.danger:hover {
+  background: #b52947;
+  color: white;
+}
+.modal-settings .community-settings-content {
+  scroll-padding-bottom: 76px;
+}
+.community-feedback:not(:empty) {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg);
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  margin-top: 16px;
+  z-index: 2;
+}
+.community-save-success {
+  color: var(--ink);
+}
+.community-fields .form-stack > .community-check {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  cursor: pointer;
+}
+.community-fields .form-stack > .community-check input {
+  appearance: none !important;
+  flex: 0 0 36px;
+  height: 21px !important;
+  border-radius: 20px;
+  background: var(--muted);
+  cursor: pointer;
+}
+.community-fields .form-stack > .community-check input:checked {
+  background: #188656;
+}
+.community-fields .form-stack > .community-check input:before {
+  content: "";
+  display: block;
+  background: white;
+  width: 15px;
+  height: 15px;
+  border-radius: 100%;
+  margin: 3px;
+}
+.community-fields .form-stack > .community-check input:checked:before {
+  transform: translateX(15px);
+}
+.community-upload label,
+.modal-settings label.community-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  position: relative;
+  cursor: pointer;
+  max-width: 100%;
+}
+.modal-settings .community-upload input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.community-upload:focus-within {
+  outline: 2px solid var(--accent-bright);
+}
+.community-upload:hover {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.community-upload:has(:disabled) {
+  opacity: 0.6;
+}
+.community-member-heading strong,
+.community-role-list button,
+.community-check,
+.media-review small {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.community-role-list button:disabled {
+  cursor: default;
+}
+.media-review img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.media-review > div:first-child {
+  overflow: hidden;
+  margin: 0 auto 18px;
+  border-radius: 12px;
+  width: 144px;
+  aspect-ratio: 1;
+}
+.media-review .review-emoji img {
+  object-fit: contain;
+}
+.media-review > div.review-avatar {
+  border-radius: 50%;
+}
+.media-review > div.review-banner {
+  aspect-ratio: 16/9;
+  width: min(100%, 400px);
+  position: relative;
+}
+.review-banner strong {
+  position: absolute;
+  inset: 0;
+  padding: 14px;
+  color: white;
+  background: var(--cover-shade);
+}
+.media-review .community-actions-row {
+  justify-content: flex-end;
+  margin-bottom: 0;
+}
+.profile-photo,
+.profile-photo-row > * {
+  min-width: 0;
+}
+.profile-photo-row > img,
+.profile-photo-placeholder {
+  flex-shrink: 0;
+}
+@media (max-width: 650px) {
+  .modal-settings .settings-links {
+    padding: 8px 12px;
+    align-items: center;
+  }
+  .settings-identity,
+  .settings-nav-item small {
+    display: none;
+  }
+  .settings-search {
+    flex: 0 0 144px;
+  }
+  .settings-nav-item {
+    flex-shrink: 0;
+  }
+  .modal-settings .preferences-save-actions .button {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .profile-photo-row {
+    flex-wrap: wrap;
+  }
+}
+.settings-mobile-picker {
+  display: none;
+}
+.modal-settings .button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.modal-settings .settings-search input {
+  background: transparent;
+  color: var(--ink);
+}
+.modal-settings .community-fields .button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (max-width: 650px) {
+  .modal-settings .settings-links > :not(.settings-mobile-picker) {
+    display: none;
+  }
+  .modal-settings select.settings-mobile-picker {
+    display: block;
+    min-height: 42px;
+    padding-block: 8px;
+  }
+  .modal-settings .settings-links {
+    overflow: hidden;
+  }
+  .modal-settings .preferences-save-actions {
+    flex-shrink: 1;
+    flex-wrap: wrap;
+  }
+}
+.modal-settings .form-stack label.photo-upload-label:not(.toggle-label):not(.theme-choice) {
+  color: white;
+}
+.modal-settings .modal h2 {
+  overflow-wrap: anywhere;
+}
+.modal-settings .modal .community-actions-row {
+  justify-content: flex-end;
+}
+.modal-settings .settings-links .settings-search input[type="search"] {
+  background: transparent;
+  color: var(--ink);
+}
+.modal-settings .community-member-list .community-actions-row:empty {
+  display: none;
 }

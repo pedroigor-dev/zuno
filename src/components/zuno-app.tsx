@@ -93,6 +93,7 @@ export function ZunoApp() {
     messages: { ...localWorkspace.messages, ...shared.messages },
   };
   const [busy, setBusy] = useState(false);
+  const inviteAttempt = useRef(0);
   const [inviteValue, setInviteValue] = useState("");
   const [view, setView] = useState<"chat" | "explore" | "studio">("chat");
   useEffect(() => {
@@ -177,13 +178,35 @@ export function ZunoApp() {
   }, [live]);
   const messages = workspace.messages[channel.id] ?? [];
   const { account, refresh: refreshAccount } = useStudioAuth();
-  const preferences = {
-    ...(dialog === "settings" ? draftPreferences : workspace.preferences),
-    name:
-      (dialog === "settings" ? draftPreferences.name : workspace.preferences.name) ||
-      account?.user?.name ||
-      "Visitante",
+  const accountId = account?.user?.id;
+  const [localStatus, setLocalStatus] = useState({ id: "", text: "" });
+  useEffect(() => {
+    if (!accountId) return;
+    let text = "";
+    try {
+      text = localStorage.getItem("zuno.status." + accountId) ?? "";
+    } catch {}
+    setLocalStatus({ id: accountId, text });
+  }, [accountId]);
+  const activePreferences = {
+    ...workspace.preferences,
+    name: account?.user?.name || workspace.preferences.name || "Visitante",
+    status: accountId
+      ? localStatus.id === accountId
+        ? localStatus.text
+        : ""
+      : workspace.preferences.status,
   };
+  const preferences = dialog === "settings" ? draftPreferences : activePreferences;
+  const previousAccount = useRef(accountId);
+  useEffect(() => {
+    if (previousAccount.current !== accountId) {
+      previousAccount.current = accountId;
+      setDialog((current) =>
+        current === "settings" || current === "community-settings" ? null : current,
+      );
+    }
+  }, [accountId]);
 
   useEffect(() => {
     // Drawing emits many pointer events. Keep the decorative spotlight out of that path.
@@ -236,7 +259,7 @@ export function ZunoApp() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [workspace.preferences, preferences.name]);
+  }, [workspace.preferences, preferences.name, preferences.status]);
   useEffect(() => {
     const area = scrollRef.current;
     if (area && scrollToNewest.current) {
@@ -604,24 +627,24 @@ export function ZunoApp() {
                   reducedMotion || (view === "studio" && preferences.effects !== "full") || !live
                 }
                 onAction={openDialog}
+                onInvite={
+                  community.shared && community.permissions?.includes("inviteMembers")
+                    ? async () => {
+                        const attempt = ++inviteAttempt.current;
+                        openDialog("invite");
+                        setInviteValue("");
+                        try {
+                          const result = await communityRequest(`/${community.id}/invite`, "POST");
+                          if (attempt === inviteAttempt.current)
+                            setInviteValue(`${location.origin}/#community-invite=${result.token}`);
+                        } catch (e) {
+                          if (attempt === inviteAttempt.current) setFormError((e as Error).message);
+                        }
+                      }
+                    : undefined
+                }
               />
               <div className="sidebar-scroll">
-                {community.shared && community.permissions?.includes("inviteMembers") && (
-                  <button
-                    className="community-invite-button"
-                    onClick={async () => {
-                      try {
-                        const result = await communityRequest(`/${community.id}/invite`, "POST");
-                        setInviteValue(`${location.origin}/#community-invite=${result.token}`);
-                        setDialog("invite");
-                      } catch (e) {
-                        setToast((e as Error).message);
-                      }
-                    }}
-                  >
-                    Convidar para comunidade
-                  </button>
-                )}
                 <button
                   className={`studio-entry-button ${view === "studio" ? "active" : ""}`}
                   onClick={() => {
@@ -718,7 +741,7 @@ export function ZunoApp() {
                   shared={community.shared}
                   communityId={community.id}
                   title={community.name}
-                  name={preferences.name}
+                  name={activePreferences.name}
                   voiceChannel={voiceChannel}
                   voiceJoinRequest={voiceJoinRequest}
                   onExit={() => setView("chat")}
@@ -1203,6 +1226,7 @@ export function ZunoApp() {
               }[dialog]
             }
             onClose={() => {
+              if (dialog === "invite") inviteAttempt.current++;
               if (dialog === "settings" && preferencesPending) {
                 setFormError("Salve ou redefina suas alterações antes de fechar.");
                 return;
@@ -1225,14 +1249,22 @@ export function ZunoApp() {
                   Quem tiver este convite poderá entrar na comunidade e acessar seu histórico.
                   Válido por 7 dias, até 100 entradas.
                 </p>
-                <input aria-label="Convite da comunidade" value={inviteValue} readOnly />
+                <input
+                  aria-label="Convite da comunidade"
+                  placeholder={formError ? "" : "Criando convite…"}
+                  value={inviteValue}
+                  readOnly
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+                <p role="status">{formError}</p>
                 <button
+                  disabled={!inviteValue}
                   className="button primary"
                   onClick={() =>
                     void navigator.clipboard
                       .writeText(inviteValue)
-                      .then(() => setToast("Convite copiado."))
-                      .catch(() => setToast("Selecione e copie o convite acima."))
+                      .then(() => setFormError("Convite copiado."))
+                      .catch(() => setFormError("Selecione e copie o convite acima."))
                   }
                 >
                   Copiar convite
@@ -1382,12 +1414,23 @@ export function ZunoApp() {
                   }
                   setFormError("");
                   try {
-                    if (account?.user && name !== workspace.preferences.name) {
+                    if (account?.user && name !== account.user.name) {
                       await shared.act("/profile", "PATCH", { name });
                       await refreshAccount();
                     }
                     const next = { ...draftPreferences, name };
-                    update((s) => ({ ...s, preferences: next }));
+                    if (accountId) {
+                      setLocalStatus({ id: accountId, text: next.status });
+                      try {
+                        localStorage.setItem("zuno.status." + accountId, next.status);
+                      } catch {}
+                    }
+                    update((s) => ({
+                      ...s,
+                      preferences: accountId
+                        ? { ...next, name: s.preferences.name, status: s.preferences.status }
+                        : next,
+                    }));
                     return next;
                   } catch (e) {
                     setFormError(

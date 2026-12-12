@@ -28,7 +28,8 @@ export function Splash({
     try {
       seen = sessionStorage.getItem(KEY) === "1";
     } catch {}
-    if (seen || reduced || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const opensStudio = new URLSearchParams(window.location.search).get("studio") === "open";
+    if (opensStudio || seen || reduced || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setPhase("gone");
       onDone();
       return;
@@ -53,8 +54,10 @@ export function Splash({
       try {
         sessionStorage.setItem(KEY, "1");
       } catch {}
-      onDone();
-      const id = setTimeout(() => setPhase("gone"), 1100);
+      const id = setTimeout(() => {
+        setPhase("gone");
+        onDone();
+      }, 1100);
       return () => clearTimeout(id);
     }
   }, [phase, onDone]);

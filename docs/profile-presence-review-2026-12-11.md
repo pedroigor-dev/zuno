@@ -18,6 +18,7 @@ Isso valida sincronização e renderização entre contas; não substitui teste 
 - Tutorial com [Driver.js](https://driverjs.com/docs/configuration): Quadro, Código, Decisões, Tarefas, painel lateral, voz e convite. Primeira entrada de cada conta neste navegador; permite avançar, voltar, fechar e rever pelo mascote ou por Configurações → Atalhos.
 - Testados início automático nas duas contas, sete etapas, retorno, fechamento, restauração da aba, chamada durante o guia e reabertura. Corrigida a disputa entre fechamento do modal e abertura do guia.
 - Em 390 × 844, tutorial e painel lateral couberam na tela sem overflow horizontal. A etapa do painel o abre automaticamente.
+- Na prévia de produção, corrigido o início do tutorial atrás das boas-vindas: links diretos abrem o Studio sem introdução, e a bancada só conecta após a entrada. Ajustado também o contraste dos botões do guia quando recebem foco pelo teclado.
 - Instalação limpa sem comunidades, mensagens ou participantes inventados. Criação do primeiro canal passou. Migração preserva mensagens do usuário e associações com salas de Studio, removendo seeds conhecidos.
 - Notas e organização da comunidade continuam locais. Compartilhamento real de presença, voz, quadro e conversa ocorre no Studio.
 

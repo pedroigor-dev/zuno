@@ -568,14 +568,16 @@ export function ZunoApp() {
             </aside>
 
             {view === "studio" ? (
-              <EmbeddedStudio
-                communityId={community.id}
-                title={community.name}
-                name={preferences.name}
-                voiceChannel={voiceChannel}
-                voiceJoinRequest={voiceJoinRequest}
-                onExit={() => setView("chat")}
-              />
+              live ? (
+                <EmbeddedStudio
+                  communityId={community.id}
+                  title={community.name}
+                  name={preferences.name}
+                  voiceChannel={voiceChannel}
+                  voiceJoinRequest={voiceJoinRequest}
+                  onExit={() => setView("chat")}
+                />
+              ) : null
             ) : (
               <main
                 id="main-content"

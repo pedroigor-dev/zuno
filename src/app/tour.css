@@ -42,7 +42,7 @@
 .zuno-tour .driver-popover-navigation-btns {
   gap: 8px;
 }
-.zuno-tour button {
+.driver-popover.zuno-tour button {
   border: 1px solid #80619e;
   border-radius: 9px;
   padding: 9px 12px;
@@ -52,7 +52,8 @@
   font-family: inherit;
   font-size: 13px;
 }
-.zuno-tour button:hover {
+.driver-popover.zuno-tour button:hover,
+.driver-popover.zuno-tour button:focus-visible {
   background: #593880;
   color: white;
 }

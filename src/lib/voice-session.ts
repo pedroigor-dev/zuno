@@ -1,4 +1,10 @@
 import { VoiceLevelMeter } from "./voice-levels";
+import {
+  captureMicrophone,
+  setAudioOutput,
+  voicePreferences,
+  type MicrophoneCapture,
+} from "./voice-preferences";
 import { playSound } from "./sounds";
 import type { Socket } from "socket.io-client";
 import type {
@@ -44,6 +50,8 @@ type Peer = {
   candidates: RTCIceCandidateInit[];
   chain: Promise<void>;
   retries: number;
+  outputReady?: boolean;
+  outputRevision?: number;
   timer?: ReturnType<typeof setTimeout>;
 };
 type Incoming = VoiceSignal & { from: string };
@@ -65,6 +73,11 @@ export class VoiceSession {
   private disposed = false;
   private levelMeter?: VoiceLevelMeter;
   private readingLevels = false;
+  private capture?: MicrophoneCapture;
+  private input = "";
+  private output = "";
+  private deviceChange = 0;
+  private unsubscribeDevices?: () => void;
   constructor(
     private socket: Socket,
     private options: Options,
@@ -73,6 +86,11 @@ export class VoiceSession {
     socket.on("voice.signal", this.onSignal);
     socket.on("voice.ended", this.onEnded);
     socket.on("disconnect", this.onDisconnect);
+    const prefs = voicePreferences.read();
+    this.input = prefs.input;
+    this.output = prefs.output;
+    this.view.volume = prefs.outputVolume;
+    this.unsubscribeDevices = voicePreferences.subscribe(() => void this.configureDevices());
   }
   private update(patch: Partial<VoiceView>) {
     this.view = { ...this.view, ...patch };
@@ -104,25 +122,20 @@ export class VoiceSession {
     const generation = ++this.generation;
     this.update({ status: "joining", channel, error: "", muted: false, deafened: false });
     try {
-      const media =
-        this.options.media ??
-        (() => {
-          if (!navigator.mediaDevices?.getUserMedia)
-            throw new Error("Use HTTPS ou localhost e um navegador com suporte a microfone.");
-          return navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-            video: false,
-          });
-        });
-      const stream = await media();
+      const prefs = voicePreferences.read();
+      this.input = prefs.input;
+      this.output = prefs.output;
+      const capture = await captureMicrophone(this.input, prefs.inputVolume, this.options.media);
+      const stream = capture.stream;
       if (generation !== this.generation) {
-        stream.getTracks().forEach((t) => t.stop());
+        capture.stop();
         return;
       }
+      this.capture = capture;
       this.stream = stream;
       const track = stream.getAudioTracks()[0];
       if (!track) throw new Error("Nenhum microfone foi encontrado.");
-      track.onended = () => {
+      capture.raw.getAudioTracks()[0].onended = () => {
         this.leave();
         this.update({
           error: "O microfone foi desconectado. Escolha um dispositivo e entre novamente.",
@@ -174,6 +187,7 @@ export class VoiceSession {
   }
   leave = () => {
     ++this.generation;
+    ++this.deviceChange;
     if (this.socket.connected && this.view.status !== "idle") this.socket.emit("voice.leave");
     clearTimeout(this.expiry);
     clearInterval(this.meter);
@@ -185,6 +199,8 @@ export class VoiceSession {
       t.stop();
     });
     this.stream = undefined;
+    this.capture?.stop();
+    this.capture = undefined;
     this.self = undefined;
     this.config = undefined;
     this.roster = undefined;
@@ -202,6 +218,7 @@ export class VoiceSession {
   };
   dispose() {
     this.disposed = true;
+    this.unsubscribeDevices?.();
     this.leave();
     this.socket.off("voice.members", this.onMembers);
     this.socket.off("voice.signal", this.onSignal);
@@ -249,7 +266,7 @@ export class VoiceSession {
         audio = new Audio();
       audio.autoplay = true;
       audio.volume = this.view.volume / 100;
-      audio.muted = this.view.deafened;
+      audio.muted = true;
       const peer: Peer = {
         pc,
         audio,
@@ -269,9 +286,11 @@ export class VoiceSession {
         }
         audio.srcObject = event.streams[0] ?? new MediaStream([event.track]);
         this.levelMeter?.watch(member.id, audio.srcObject as MediaStream);
-        void audio.play().catch(() => {
-          if (this.peers.get(member.id) === peer) this.update({ playbackBlocked: true });
-        });
+        void this.routeOutput(peer)
+          .then(() => audio.play())
+          .catch(() => {
+            if (this.peers.get(member.id) === peer) this.update({ playbackBlocked: true });
+          });
       };
       pc.onicecandidate = (event) => {
         if (event.candidate) this.signal(peer, { candidate: event.candidate.toJSON() });
@@ -408,7 +427,8 @@ export class VoiceSession {
     this.stream?.getAudioTracks().forEach((t) => {
       t.enabled = !this.view.muted && !this.view.deafened;
     });
-    for (const peer of this.peers.values()) peer.audio.muted = this.view.deafened;
+    for (const peer of this.peers.values())
+      peer.audio.muted = this.view.deafened || !peer.outputReady;
     if (this.view.status === "joined")
       void this.request("voice.state", {
         muted: this.view.muted || this.view.deafened,
@@ -425,11 +445,91 @@ export class VoiceSession {
     this.update({ volume });
     for (const peer of this.peers.values()) peer.audio.volume = volume / 100;
   }
+  private async configureDevices() {
+    const prefs = voicePreferences.read();
+    this.setVolume(prefs.outputVolume);
+    this.capture?.gain(prefs.inputVolume);
+    if (this.output !== prefs.output) {
+      this.output = prefs.output;
+      const results = await Promise.allSettled(
+        [...this.peers.values()].map((p) => this.routeOutput(p)),
+      );
+      if (results.some((r) => r.status === "rejected"))
+        this.update({
+          error:
+            "Não foi possível usar a saída selecionada. Confira as permissões e escolha outro dispositivo; o áudio afetado permanece silenciado.",
+        });
+    }
+    if (this.input === prefs.input || this.view.status !== "joined") return;
+    const revision = ++this.deviceChange,
+      epoch = this.generation,
+      old = this.capture;
+    try {
+      const next = await captureMicrophone(prefs.input, prefs.inputVolume, this.options.media);
+      if (revision !== this.deviceChange || epoch !== this.generation) {
+        next.stop();
+        return;
+      }
+      const track = next.stream.getAudioTracks()[0];
+      track.enabled = !this.view.muted && !this.view.deafened;
+      const senders = [...this.peers.values()]
+        .flatMap((p) => p.pc.getSenders())
+        .filter((s) => s.track?.kind === "audio");
+      try {
+        await Promise.all(senders.map((s) => s.replaceTrack(track)));
+      } catch (e) {
+        await Promise.allSettled(
+          senders.map((s) => s.replaceTrack(old?.stream.getAudioTracks()[0] || null)),
+        );
+        next.stop();
+        throw e;
+      }
+      if (revision !== this.deviceChange || epoch !== this.generation) {
+        next.stop();
+        return;
+      }
+      this.capture = next;
+      this.stream = next.stream;
+      this.input = prefs.input;
+      next.raw.getAudioTracks()[0].onended = () => {
+        this.leave();
+        this.update({
+          error:
+            "O microfone selecionado foi desconectado. Escolha outro dispositivo para entrar novamente.",
+        });
+      };
+      if (this.self) this.levelMeter?.watch(this.self.id, next.stream);
+      old?.stop();
+      this.applyState();
+      this.update({ error: "" });
+    } catch {
+      if (epoch === this.generation)
+        this.update({
+          error:
+            "Não foi possível trocar o microfone. Confira o dispositivo selecionado. A entrada anterior foi mantida.",
+        });
+    }
+  }
   async resumeAudio() {
     const results = await Promise.allSettled(
-      [...this.peers.values()].filter((p) => p.audio.srcObject).map((p) => p.audio.play()),
+      [...this.peers.values()]
+        .filter((p) => p.audio.srcObject)
+        .map(async (p) => {
+          await this.routeOutput(p);
+          await p.audio.play();
+        }),
     );
     this.update({ playbackBlocked: results.some((r) => r.status === "rejected") });
+  }
+  private async routeOutput(peer: Peer) {
+    const revision = (peer.outputRevision || 0) + 1;
+    peer.outputRevision = revision;
+    peer.outputReady = false;
+    peer.audio.muted = true;
+    await setAudioOutput(peer.audio, this.output);
+    if (peer.outputRevision !== revision) return;
+    peer.outputReady = true;
+    peer.audio.muted = this.view.deafened;
   }
   async stats() {
     const reports = await Promise.all([...this.peers.values()].map((p) => p.pc.getStats()));

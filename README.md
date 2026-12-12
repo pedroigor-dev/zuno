@@ -111,7 +111,7 @@ docs/screenshots/              Capturas reais da aplicação
 
 O Studio preserva a identidade do Zuno: vidro escuro, brilho violeta, tipografia local, nebulosa WebGL e o mascote. A rota `/` mantém o protótipo anterior de comunidades e dá acesso ao Studio pela navegação.
 
-**As comunidades da rota inicial continuam locais e demonstrativas.** Elas não usam a API das salas do Studio. Vídeo, cargos e moderação de comunidades ainda não estão implementados. Os atalhos de voz abrem a bancada do Studio; a chamada é limitada às pessoas com o mesmo convite e canal. As salas do Studio já exigem autenticação. A documentação da primeira versão foi preservada em [Protótipo de comunidades](docs/community-prototype.md).
+**Novas comunidades são compartilhadas por conta e convite.** Canais, participantes e mensagens persistem na API; alterações são notificadas por Socket.IO. O criador gerencia canais e convites, e cada pessoa edita ou exclui suas próprias mensagens. O histórico carrega 50 mensagens por página. As notas e comunidades antigas deste navegador continuam privadas e não são publicadas automaticamente. Nesta etapa, as mensagens compartilhadas são de texto; anexos, vídeo, cargos e moderação avançada ainda não estão implementados. A documentação da primeira versão foi preservada em [Protótipo de comunidades](docs/community-prototype.md).
 
 <details>
   <summary>Studio no celular</summary>
@@ -149,7 +149,7 @@ O quadro usa o [SDK aberto do Excalidraw](https://docs.excalidraw.com/docs/@exca
 
 ## Studio dentro da comunidade
 
-O botão **Zuno Studio** abre quadro, código, decisões e tarefas na própria interface. A bancada é criada no primeiro acesso autenticado e retomada nos acessos seguintes nesse navegador/conta/comunidade. A associação à comunidade é local; para colaborar com outra pessoa, use **Convidar**. `/studio` permanece como catálogo opcional, sem interromper esse acesso direto.
+O botão **Zuno Studio** abre quadro, código, decisões e tarefas na própria interface. Cada comunidade compartilhada tem uma bancada persistente comum a todos os participantes. Use **Convidar para comunidade** para compartilhar canais e histórico; **Convidar** dentro do Studio compartilha apenas a bancada. `/studio` permanece como catálogo opcional. Os espaços antigos locais mantêm sua associação anterior.
 
 O Kanban tem **A fazer**, **Em andamento** e **Concluído**, criação/edição de cartões, descrição, arrastar entre colunas e seletor acessível por teclado/toque. Mudanças têm confirmação e controle de versão; cartões antigos do checklist são preservados. Abra a aba **Tarefas** para a visão ampliada.
 

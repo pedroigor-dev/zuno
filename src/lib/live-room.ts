@@ -10,6 +10,8 @@ const empty = {
 };
 let snapshot = empty;
 let owner: Socket | null = null;
+let actions: { mute: () => void; deafen: () => void } | null = null;
+let actionsOwner: Socket | null = null;
 const listeners = new Set<() => void>();
 function emit() {
   for (const listener of listeners) listener();
@@ -23,6 +25,15 @@ export const liveRoom = {
   },
   getSnapshot: () => snapshot,
   getServerSnapshot: () => empty,
+  controls(socket: Socket, value: typeof actions) {
+    if (value || socket === actionsOwner) {
+      actions = value;
+      actionsOwner = value ? socket : null;
+    }
+  },
+  control(action: "mute" | "deafen") {
+    if (actionsOwner === owner) actions?.[action]();
+  },
   open(socket: Socket, roomId: string) {
     owner = socket;
     snapshot = { ...empty, roomId };
@@ -42,6 +53,7 @@ export const liveRoom = {
     if (socket === owner) {
       snapshot = empty;
       owner = null;
+      actions = null;
       emit();
     }
   },

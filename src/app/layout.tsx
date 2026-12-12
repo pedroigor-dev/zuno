@@ -8,6 +8,7 @@ import { StudioAuthProvider } from "@/components/studio/studio-auth";
 import { ExperienceProvider } from "@/components/experience-provider";
 import "./experience.css";
 import "./communities.css";
+import "./community-sync.css";
 import { ProfileProvider } from "@/components/profile-provider";
 import { PerformanceProbe } from "@/components/performance-probe";
 

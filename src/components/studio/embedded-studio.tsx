@@ -1,5 +1,6 @@
 "use client";
 import type { VoiceChannel } from "../../../shared/studio";
+import { communityRequest } from "@/lib/community-client";
 import { useEffect, useState } from "react";
 import { createStudioRoom, recentRooms, rememberRoom, type RecentRoom } from "@/lib/studio-client";
 import { StudioRoom } from "./studio-room";
@@ -32,6 +33,7 @@ function OpenWorkspace({
   onExit,
   voiceChannel,
   voiceJoinRequest,
+  shared,
 }: {
   communityId: string;
   title: string;
@@ -39,6 +41,7 @@ function OpenWorkspace({
   onExit: () => void;
   voiceChannel?: VoiceChannel;
   voiceJoinRequest?: number;
+  shared?: boolean;
 }) {
   const { account } = useStudioAuth();
   const [room, setRoom] = useState<RecentRoom>(),
@@ -48,7 +51,14 @@ function OpenWorkspace({
     let alive = true;
     setError("");
     setRoom(undefined);
-    void openRoom(`zuno.studio.community.${account!.user!.id}.${communityId}`, title)
+    void (
+      shared
+        ? communityRequest(`/` + communityId + `/studio`).then((result) => {
+            rememberRoom(result.room, result.token);
+            return { ...result.room, token: result.token } as RecentRoom;
+          })
+        : openRoom(`zuno.studio.community.${account!.user!.id}.${communityId}`, title)
+    )
       .then((r) => {
         if (alive) setRoom(r);
       })
@@ -58,7 +68,7 @@ function OpenWorkspace({
     return () => {
       alive = false;
     };
-  }, [communityId, title, account?.user?.id, retry]);
+  }, [communityId, title, account?.user?.id, retry, shared]);
   if (error)
     return (
       <div className="studio-auth-gate">
@@ -88,6 +98,7 @@ function OpenWorkspace({
   );
 }
 export function EmbeddedStudio(props: {
+  shared?: boolean;
   communityId: string;
   title: string;
   name: string;

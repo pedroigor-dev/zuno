@@ -1,0 +1,71 @@
+.community-invite-button,
+.voice-device-button {
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+}
+.community-invite-button {
+  margin: 8px;
+}
+.voice-settings {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  min-width: 0;
+}
+.voice-device-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.voice-device-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--ink);
+  font-size: 14px;
+  min-width: 0;
+}
+.voice-device-grid select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.voice-device-grid input[type="range"] {
+  width: 100%;
+  accent-color: var(--a1);
+}
+.voice-device-grid output {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.voice-mic-test {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 20px 0;
+}
+.voice-mic-test meter {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+}
+.voice-settings p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+@media (max-width: 600px) {
+  .voice-device-grid {
+    grid-template-columns: 1fr;
+  }
+  .voice-mic-test {
+    flex-wrap: wrap;
+  }
+}

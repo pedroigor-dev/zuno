@@ -14,6 +14,7 @@ import {
 import { Brand } from "@/components/brand-mark";
 import { AmbientBackground } from "@/components/ambient-background";
 import { StudioAuthGate } from "./studio-auth";
+import { useExperience } from "../experience-provider";
 import { Modal } from "@/components/modal";
 import { challenges, type ChallengeId } from "../../../shared/studio";
 import {
@@ -33,6 +34,7 @@ export function StudioLobby() {
   );
 }
 function AuthenticatedLobby() {
+  const { theme } = useExperience();
   const [selected, setSelected] = useState<ChallengeId | null>(null),
     [title, setTitle] = useState(""),
     [name, setName] = useState(""),
@@ -73,10 +75,10 @@ function AuthenticatedLobby() {
   }
   return (
     <div className="studio-shell">
-      <AmbientBackground reduced={false} theme="violet" />
+      <AmbientBackground reduced={false} theme={theme} />
       <header className="studio-top">
         <Link href="/" aria-label="Voltar às comunidades">
-          <Brand theme="violet" />
+          <Brand theme={theme} />
         </Link>
         <span className="studio-wordmark">
           STUDIO <i>BETA</i>

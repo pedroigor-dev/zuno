@@ -102,7 +102,7 @@ export function StudioAuthGate({ children }: { children: ReactNode }) {
           onClick={() => {
             const returnTo =
               window.location.pathname === "/"
-                ? "/?studio=open"
+                ? "/?studio=open" + window.location.hash
                 : window.location.pathname + window.location.hash;
             window.location.assign(
               `${API_URL}/auth/github?returnTo=${encodeURIComponent(returnTo)}`,

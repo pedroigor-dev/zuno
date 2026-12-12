@@ -1,5 +1,12 @@
 export type Channel = { id: string; name: string; description: string };
 export type Community = {
+  shared?: boolean;
+  ownerId?: string;
+  participants?: {
+    id: string;
+    name: string;
+    avatar: import("../../shared/studio").ProfileAvatar | null;
+  }[];
   id: string;
   name: string;
   initials: string;
@@ -10,6 +17,9 @@ export type Community = {
   channels: Channel[];
 };
 export type Message = {
+  userId?: string;
+  profileAvatar?: import("../../shared/studio").ProfileAvatar | null;
+  createdAt?: string;
   id: string;
   author: string;
   avatar: number;

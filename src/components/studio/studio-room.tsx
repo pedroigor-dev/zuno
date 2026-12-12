@@ -185,7 +185,7 @@ function RoomWorkspace({
     [notice, setNotice] = useState("");
   const chatEnd = useRef<HTMLDivElement>(null);
   const connected = status === "connected";
-  const { appearance, reducedMotion } = useExperience();
+  const { appearance, reducedMotion, theme } = useExperience();
   useEffect(() => {
     if (room && !codeDirty) {
       setCode(room.state.code);
@@ -286,7 +286,7 @@ function RoomWorkspace({
         setTab={setTab}
         setShowSide={setShowSide}
       />
-      {!embedded && <AmbientBackground reduced={reducedMotion} paused theme="violet" />}
+      {!embedded && <AmbientBackground reduced={reducedMotion} paused theme={theme} />}
       <header className="studio-top room-top">
         {embedded && (
           <button
@@ -315,7 +315,7 @@ function RoomWorkspace({
               <ArrowLeft size={18} />
             </Link>
             <Link href="/studio" aria-label="Zuno Studio" onClick={guardNavigation}>
-              <Brand theme="violet" />
+              <Brand theme={theme} />
             </Link>
             <span className="studio-wordmark">STUDIO</span>
           </>

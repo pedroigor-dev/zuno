@@ -2,6 +2,7 @@
 import { motion } from "motion/react";
 import { Copy, Reply, Settings2, Smile, Trash2 } from "lucide-react";
 import { Avatar } from "./avatar";
+import { ParticipantAvatar } from "./participant-avatar";
 import type { Message } from "@/lib/model";
 type Props = {
   message: Message;
@@ -31,12 +32,28 @@ export function MessageItem({
       id={message.id}
       className={`message ${message.own ? "own-message" : ""} ${highlighted ? "highlighted" : ""}`}
     >
-      <Avatar index={message.avatar} />
+      {message.userId ? (
+        <ParticipantAvatar name={message.author} avatar={message.profileAvatar} />
+      ) : (
+        <Avatar index={message.avatar} />
+      )}
       <div className="message-body">
         <div className="message-meta">
           <strong>{message.author}</strong>
           {message.own && <span className="you-tag">você</span>}
-          <time>{message.time}</time>
+          <time
+            dateTime={message.createdAt}
+            title={
+              message.createdAt ? new Date(message.createdAt).toLocaleString("pt-BR") : undefined
+            }
+          >
+            {message.createdAt
+              ? new Date(message.createdAt).toLocaleTimeString("pt-BR", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })
+              : message.time}
+          </time>
         </div>
         {message.reply && (
           <div className="reply-preview">

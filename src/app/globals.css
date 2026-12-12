@@ -49,6 +49,7 @@
   --f-mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+:root[data-atmosphere="ocean"],
 .theme-ocean {
   --a1: #4a6bff;
   --a2: #46d4ff;
@@ -58,6 +59,7 @@
   --glow: rgba(74, 130, 255, 0.55);
   --glow-hot: rgba(70, 212, 255, 0.42);
 }
+:root[data-atmosphere="sunset"],
 .theme-sunset {
   --a1: #ff3d8b;
   --a2: #ff8a5b;
@@ -2592,19 +2594,23 @@ button.member-row:hover {
   font-weight: 780;
   letter-spacing: -0.045em;
 }
-.channel-start h2 em {
-  font-family: var(--f-serif);
-  font-style: italic;
-  font-weight: 400;
-  font-size: 1.12em;
-  letter-spacing: -0.02em;
-  background: var(--radiant);
-  background-size: 200% 100%;
+.channel-start h2 .channel-universe {
+  font: inherit;
+  letter-spacing: inherit;
+  overflow-wrap: anywhere;
+  background:
+    radial-gradient(circle at 16% 24%, #fff 0 0.8px, transparent 1.5px),
+    radial-gradient(circle at 68% 66%, #fff 0 0.7px, transparent 1.3px),
+    radial-gradient(circle at 84% 18%, #fff 0 1px, transparent 1.7px),
+    radial-gradient(circle at 39% 75%, #fff 0 0.6px, transparent 1.2px),
+    radial-gradient(ellipse at 34% 42%, var(--a3), transparent 38%),
+    radial-gradient(ellipse at 76% 70%, var(--a2), transparent 50%),
+    linear-gradient(125deg, var(--a1), var(--a4) 52%, var(--a2));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  padding-right: 0.08em;
-  animation: shimmer 8s ease-in-out infinite alternate;
+  -webkit-text-stroke: 0.3px color-mix(in srgb, var(--a2) 55%, transparent);
+  filter: drop-shadow(0 0 5px var(--glow)) drop-shadow(0 0 15px var(--glow-hot));
 }
 .channel-start p {
   font-size: 14px;

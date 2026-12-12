@@ -1,7 +1,8 @@
 "use client";
 import { ToggleSetting } from "./toggle-setting";
+import { VoiceSettings } from "./voice-settings";
 import { ProfilePhoto } from "./profile-provider";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Check,
   UserRound,
@@ -20,6 +21,7 @@ const sections = [
   ["profile", "Meu perfil", UserRound],
   ["appearance", "Aparência", Palette],
   ["sounds", "Sons e foco", Volume2],
+  ["voice", "Voz", Volume2],
   ["accessibility", "Acessibilidade", Accessibility],
   ["shortcuts", "Atalhos", Keyboard],
 ] as const;
@@ -39,6 +41,15 @@ export function PreferencesPanel({
 }) {
   const [section, setSection] = useState<string>("profile");
   const [soundNotice, setSoundNotice] = useState("");
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("zuno:preferences-preview", { detail: value }));
+  }, [value]);
+  useEffect(
+    () => () => {
+      window.dispatchEvent(new CustomEvent("zuno:preferences-preview", { detail: null }));
+    },
+    [],
+  );
   const set = <K extends keyof Preferences>(key: K, v: Preferences[K]) =>
     onChange({ ...value, [key]: v });
   function toggle(
@@ -92,6 +103,7 @@ export function PreferencesPanel({
         </nav>
         <div className="preferences-content">
           <h3>{sections.find((s) => s[0] === section)?.[1]}</h3>
+          {section === "voice" && <VoiceSettings />}
           {section === "profile" && (
             <div className="form-stack">
               <p className="muted">
@@ -121,6 +133,10 @@ export function PreferencesPanel({
               <p className="muted">A mesma órbita, em outra luz.</p>
               <fieldset className="theme-field">
                 <legend>Tema da interface</legend>
+                <p className="muted">
+                  Prévia imediata. Sistema acompanha o tema do Windows e pode coincidir com Claro ou
+                  Escuro. Salve para manter suas escolhas.
+                </p>
                 <div className="appearance-options">
                   {(
                     [

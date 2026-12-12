@@ -54,7 +54,7 @@ export function ChannelStart({ channel }: { channel: Channel; theme: Theme }) {
         <Hash size={36} />
       </span>
       <h2>
-        Bem-vindo a <em>#{channel.name}</em>
+        Bem-vindo a <span className="channel-universe">#{channel.name}</span>
       </h2>
       <p>
         Este é o começo do canal #{channel.name}. {channel.description}

@@ -1,6 +1,8 @@
 "use client";
 import { useContext, useEffect, useRef, useState } from "react";
 import { VoiceMediaContext } from "./voice-media-context";
+import { VoiceSettings } from "../voice-settings";
+import { voicePreferences } from "@/lib/voice-preferences";
 import type { Socket } from "socket.io-client";
 import {
   Headphones,
@@ -31,6 +33,9 @@ export function VoicePanel({
   const [view, setView] = useState<VoiceView>(emptyVoice);
   const [channel, setChannel] = useState<VoiceChannel>(requestedChannel || "lounge");
   const [expanded, setExpanded] = useState(false);
+  const [devicesOpen, setDevicesOpen] = useState(false);
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const session = useRef<VoiceSession | null>(null);
   useEffect(() => {
     setView(emptyVoice);
@@ -43,8 +48,13 @@ export function VoicePanel({
       },
     });
     session.current = current;
+    liveRoom.controls(socket, {
+      mute: () => current.setMuted(!viewRef.current.muted),
+      deafen: () => current.setDeafened(!viewRef.current.deafened),
+    });
     return () => {
       current.dispose();
+      liveRoom.controls(socket, null);
       session.current = null;
     };
   }, [socket, media]);
@@ -72,6 +82,13 @@ export function VoicePanel({
   return (
     <section className={`voice-dock ${active ? "is-connected" : ""}`} aria-label="Áudio da sala">
       <div className="voice-toolbar">
+        <button
+          className="voice-device-button"
+          aria-expanded={devicesOpen}
+          onClick={() => setDevicesOpen(!devicesOpen)}
+        >
+          Dispositivos de voz
+        </button>
         <button
           className="voice-summary"
           aria-expanded={expanded}
@@ -155,6 +172,7 @@ export function VoicePanel({
           </div>
         )}
       </div>
+      {devicesOpen && <VoiceSettings />}
       {view.error && (
         <p role="alert" className="voice-error">
           {view.error}
@@ -212,7 +230,7 @@ export function VoicePanel({
                   min="0"
                   max="100"
                   value={view.volume}
-                  onChange={(e) => session.current?.setVolume(Number(e.target.value))}
+                  onChange={(e) => voicePreferences.set({ outputVolume: Number(e.target.value) })}
                 />
                 <output>{view.volume}%</output>
               </label>

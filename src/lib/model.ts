@@ -5,6 +5,7 @@ export type Channel = {
   name: string;
   description: string;
   private?: boolean;
+  guests?: boolean;
   allowedRoleIds?: string[];
 };
 export type Community = {

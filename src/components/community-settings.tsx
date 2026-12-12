@@ -629,6 +629,7 @@ export function CommunitySettings({
                             name: channel.name,
                             description: channel.description,
                             private: !!channel.private,
+                            guests: !channel.private && !!channel.guests,
                             allowedRoleIds: channel.allowedRoleIds || [],
                           },
                         );
@@ -671,6 +672,17 @@ export function CommunitySettings({
                         />
                         Canal privado por cargo
                       </label>
+                      {!channel.private && (
+                        <label className="community-check">
+                          <input
+                            type="checkbox"
+                            checked={!!channel.guests}
+                            onChange={(e) => setChannel({ ...channel, guests: e.target.checked })}
+                          />
+                          Abrir na Zuno Central. Visitantes poderão ler as novas mensagens e
+                          participar.
+                        </label>
+                      )}
                       {channel.private && (
                         <div className="form-stack">
                           <p className="muted">

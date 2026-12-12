@@ -153,7 +153,7 @@ export function StudioAuthGate({
             Entrar como visitante
           </a>
         </div>
-        <small>Experimente o quadro e o editor sem criar uma conta.</small>
+        <small>Converse, desenhe e escreva código sem criar uma conta.</small>
         {account?.options.development &&
           (showLocal || (!account.options.google && !account.options.github)) && (
             <>

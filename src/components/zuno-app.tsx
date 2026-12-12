@@ -657,6 +657,14 @@ export function ZunoApp() {
                   <span>Zuno Studio</span>
                   <span className="studio-entry-badge">CRIAR</span>
                 </button>
+                <a
+                  className="sidebar-search"
+                  href="/visitante"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Zuno Central ↗
+                </a>
                 <button className="sidebar-search" onClick={() => openDialog("search")}>
                   <Search size={15} />
                   <span>Buscar uma conversa</span>
@@ -679,7 +687,7 @@ export function ZunoApp() {
                     >
                       <Hash size={18} />
                       <span>
-                        {item.private ? "🔒 " : ""}
+                        {item.private ? "🔒 " : item.guests ? "🌐 " : ""}
                         {item.name}
                       </span>
                     </button>
@@ -764,7 +772,10 @@ export function ZunoApp() {
                   {view === "chat" ? (
                     <div className="channel-header-name">
                       <Hash size={22} className="header-hash" />
-                      <h1>{channel.name}</h1>
+                      <h1>
+                        {channel.name}
+                        {channel.guests ? " · Público" : ""}
+                      </h1>
                       <span className="header-divider" />
                       <p>{channel.description}</p>
                     </div>

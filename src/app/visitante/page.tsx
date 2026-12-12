@@ -1,4 +1,5 @@
 "use client";
+import PublicChat from "./public-chat";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { PencilRuler, Code2 } from "lucide-react";
@@ -12,41 +13,55 @@ const Editor = dynamic(() => import("./editor"), {
   loading: () => <p role="status">Preparando editor…</p>,
 });
 export default function Guest() {
-  const [code, setCode] = useState(false);
+  const [tab, setTab] = useState("chat");
+  const [board, setBoard] = useState(false);
   const [opened, setOpened] = useState(false);
   return (
     <main className="guest-room">
       <header>
-        <strong>Zuno Studio</strong>
-        <span>Visitante</span>
+        <strong>Zuno Central</strong>
         <a href="/login" target="_blank" rel="noopener noreferrer">
-          Entrar na conta ↗
+          Entrar no Zuno ↗
         </a>
       </header>
       <nav aria-label="Ferramentas">
-        <button aria-pressed={!code} onClick={() => setCode(false)}>
+        <button aria-pressed={tab === "chat"} onClick={() => setTab("chat")}>
+          Conversas
+        </button>
+        <button
+          aria-pressed={tab === "board"}
+          onClick={() => {
+            setBoard(true);
+            setTab("board");
+          }}
+        >
           <PencilRuler size={18} />
           Quadro
         </button>
         <button
-          aria-pressed={code}
+          aria-pressed={tab === "code"}
           onClick={() => {
             setOpened(true);
-            setCode(true);
+            setTab("code");
           }}
         >
           <Code2 size={18} />
           Código
         </button>
       </nav>
-      <section hidden={code} aria-label="Quadro local">
-        <GuestBoard />
+      <section hidden={tab !== "chat"} aria-label="Conversas públicas">
+        <PublicChat active={tab === "chat"} />
       </section>
-      <section hidden={!code} aria-label="Código local">
+      <section hidden={tab !== "board"} aria-label="Quadro local">
+        {board && <GuestBoard />}
+      </section>
+      <section hidden={tab !== "code"} aria-label="Código local">
         {opened && <Editor />}
       </section>
       <footer>
-        Modo visitante · Exporte seu trabalho antes de sair. Nada é sincronizado com uma conta.
+        {tab === "chat"
+          ? "Conversa pública · Nunca compartilhe dados pessoais."
+          : "Quadro e código locais · Exporte seu trabalho antes de sair."}
       </footer>
     </main>
   );

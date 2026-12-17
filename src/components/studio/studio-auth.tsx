@@ -12,7 +12,7 @@ import { Modal } from "../modal";
 import { PrismBackground } from "../prism-background";
 import { ZGlyph } from "../brand-mark";
 import { GoogleIcon, GitHubIcon } from "../provider-icons";
-import { LogOut, UserRound } from "lucide-react";
+import { LogOut, UserRound, ShieldCheck } from "lucide-react";
 import { API_URL } from "@/lib/studio-client";
 
 type Account = {
@@ -145,6 +145,9 @@ export function StudioAuthGate({
   const { account, refresh, error } = useStudioAuth();
   const [busy, setBusy] = useState(false),
     [failure, setFailure] = useState("");
+  const [details, setDetails] = useState(false);
+  const [deleted, setDeleted] = useState(false);
+  useEffect(() => setDeleted(new URLSearchParams(location.search).get("deleted") === "1"), []);
   const [showLocal, setShowLocal] = useState(false);
   useEffect(() => setShowLocal(new URLSearchParams(window.location.search).get("dev") === "1"), []);
   async function localLogin() {
@@ -213,7 +216,44 @@ export function StudioAuthGate({
             Entrar como visitante
           </a>
         </div>
-        <small>Entre na voz, converse e crie junto na Zuno Central.</small>
+        {deleted && <p role="status">Conta do Zuno excluída.</p>}
+        <div className="trust-note">
+          <small>O Zuno não recebe sua senha. Usamos seu nome e identificador para entrar.</small>
+          <button type="button" onClick={() => setDetails(true)}>
+            <ShieldCheck size={16} />
+            Quais permissões são usadas?
+          </button>
+          <nav aria-label="Informações do Zuno">
+            <a href="/sobre">Sobre</a>
+            <a href="/privacidade">Privacidade</a>
+            <a href="/termos">Termos</a>
+            <a href="/seguranca">Segurança</a>
+          </nav>
+        </div>
+        {details && (
+          <Modal title="Permissões de login" onClose={() => setDetails(false)}>
+            <div className="form-stack trust-details">
+              <strong>Google</strong>
+              <p>
+                O Google confirma sua identidade e pode retornar dados básicos de perfil. Usamos seu
+                nome e um identificador. Não pedimos acesso ao Gmail, Drive ou seus contatos.
+              </p>
+              <strong>GitHub</strong>
+              <p>
+                Usamos seu nome de usuário e identificador público. Recusamos permissões adicionais,
+                como acesso a repositórios privados ou escrita.
+              </p>
+              <p>
+                Digite sua senha apenas em accounts.google.com ou github.com. Você também pode
+                entrar como visitante. A Central é pública.
+              </p>
+              <a href="/seguranca">Ver detalhes e como revogar o acesso</a>
+              <button type="button" className="button primary" onClick={() => setDetails(false)}>
+                Entendi
+              </button>
+            </div>
+          </Modal>
+        )}
         {account?.options.development &&
           (showLocal || (!account.options.google && !account.options.github)) && (
             <>

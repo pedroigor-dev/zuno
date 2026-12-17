@@ -1,4 +1,5 @@
 "use client";
+import { AccountSecurity } from "./account-security";
 import { LogoutButton, useStudioAuth } from "./studio/studio-auth";
 import { SettingsNavigation } from "./settings-navigation";
 import { useProfile } from "./profile-provider";
@@ -9,6 +10,7 @@ import { ProfilePhoto } from "./profile-provider";
 import { useEffect, useState, useRef } from "react";
 import { voicePreferences, type VoicePreferences } from "@/lib/voice-preferences";
 import {
+  ShieldCheck,
   Check,
   UserRound,
   Palette,
@@ -25,6 +27,7 @@ import { playSound, type SoundEvent } from "@/lib/sounds";
 
 const sections = [
   ["profile", "Meu perfil", UserRound],
+  ["security", "Segurança e sessões", ShieldCheck],
   ["appearance", "Aparência", Palette],
   ["sounds", "Sons e foco", Volume2],
   ["voice", "Voz", Mic],
@@ -166,7 +169,9 @@ export function PreferencesPanel({
               </div>
             }
             active={section}
-            select={(id) => (guest && id === "profile" ? requireLogin() : setSection(id))}
+            select={(id) =>
+              guest && (id === "profile" || id === "security") ? requireLogin() : setSection(id)
+            }
             identity={
               <>
                 <ParticipantAvatar name={value.name || "Você"} avatar={avatar} />
@@ -177,9 +182,10 @@ export function PreferencesPanel({
               id,
               name,
               Icon,
-              group: i === 0 ? "Conta" : i < 4 ? "Aplicativo" : "Preferências",
+              group: i <= 1 ? "Conta" : i < 5 ? "Aplicativo" : "Preferências",
               keywords: [
                 "foto avatar gif nome status",
+                "segurança sessões dispositivos privacidade excluir conta",
                 "tema fonte cores mensagens",
                 "notificações volume",
                 "microfone alto-falante volume entrada saída",
@@ -190,6 +196,7 @@ export function PreferencesPanel({
           />
           <div ref={content} className="preferences-content">
             <h3>{sections.find((s) => s[0] === section)?.[1]}</h3>
+            {section === "security" && !guest && <AccountSecurity />}
             {section === "voice" && <VoiceSettings value={voice} onChange={setVoice} />}
             {section === "profile" && (
               <div className="form-stack">

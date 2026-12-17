@@ -28,7 +28,7 @@ export default function DrawingCanvas({
   roomId,
 }: WhiteboardProps) {
   const { appearance } = useExperience();
-  const { guest, requireLogin } = useStudioAuth();
+  const { guest, requireLogin, account } = useStudioAuth();
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null),
     [status, setStatus] = useState("Quadro pronto"),
     [expanded, setExpanded] = useState(false),
@@ -113,7 +113,10 @@ export default function DrawingCanvas({
       invalid.current = false;
       if (prepared) {
         try {
-          localStorage.setItem(`zuno.drawing.backup.${roomId}`, prepared.serialized);
+          localStorage.setItem(
+            `zuno.drawing.backup.${account?.user?.id}.${roomId}`,
+            prepared.serialized,
+          );
           if (alive.current && !online.current) setStatus("Offline · cópia local guardada");
         } catch {
           if (alive.current) setStatus("Sem espaço para cópia local. Exporte o quadro.");
@@ -146,7 +149,7 @@ export default function DrawingCanvas({
       } else if (!buffer.current.dirty) {
         if (alive.current) setStatus("Quadro sincronizado");
         try {
-          localStorage.removeItem(`zuno.drawing.backup.${roomId}`);
+          localStorage.removeItem(`zuno.drawing.backup.${account?.user?.id}.${roomId}`);
         } catch {}
       }
     } catch {
@@ -244,7 +247,9 @@ export default function DrawingCanvas({
   function restoreBackup() {
     try {
       const value = drawingSchema.parse(
-        JSON.parse(localStorage.getItem(`zuno.drawing.backup.${roomId}`) || "null"),
+        JSON.parse(
+          localStorage.getItem(`zuno.drawing.backup.${account?.user?.id}.${roomId}`) || "null",
+        ),
       );
       api?.addFiles(
         Object.values(value.files) as unknown as Parameters<ExcalidrawImperativeAPI["addFiles"]>[0],

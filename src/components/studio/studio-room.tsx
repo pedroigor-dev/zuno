@@ -68,7 +68,8 @@ function RoomEntry({
   voiceChannel,
   voiceJoinRequest,
 }: RoomProps) {
-  const { guest } = useStudioAuth();
+  const { guest, account } = useStudioAuth();
+  const owner = account!.user!.id;
   const [token, setToken] = useState(""),
     [name, setName] = useState(""),
     [joined, setJoined] = useState(false),
@@ -77,13 +78,13 @@ function RoomEntry({
     const key =
       embeddedToken ||
       new URLSearchParams(window.location.hash.slice(1)).get("key") ||
-      recentRooms().find((r) => r.id === roomId)?.token ||
+      recentRooms(owner).find((r) => r.id === roomId)?.token ||
       "";
     setToken(key);
-    setName(guest ? "Visitante" : embeddedName || participantName());
+    setName(guest ? "Visitante" : embeddedName || participantName(owner));
     if (embeddedToken || guest) setJoined(true);
     setLoaded(true);
-  }, [roomId, embeddedToken, embeddedName, guest]);
+  }, [roomId, embeddedToken, embeddedName, guest, owner]);
   if (!loaded) return <div className="studio-loading">Abrindo sua bancada…</div>;
   if (!token)
     return (
@@ -108,7 +109,7 @@ function RoomEntry({
           onSubmit={(e) => {
             e.preventDefault();
             try {
-              localStorage.setItem("zuno.studio.name", name.trim());
+              localStorage.setItem("zuno.studio.name." + owner, name.trim());
             } catch {}
             setName(name.trim());
             setJoined(true);

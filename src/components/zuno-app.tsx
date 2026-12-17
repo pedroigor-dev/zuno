@@ -164,7 +164,7 @@ export function ZunoApp() {
     if (community.id !== communityId) {
       setCommunityId(community.id);
       setView("chat");
-      setDialog(null);
+      setDialog((current) => (current === "settings" ? current : null));
       setReply(undefined);
       setEditing(undefined);
       setMessageText("");

@@ -943,3 +943,143 @@
     transform: none !important;
   }
 }
+.trust-note {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.trust-note button,
+.trust-note nav,
+.trust-page nav,
+.trust-page nav a,
+.trust-page footer,
+.security-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.trust-note button {
+  font: inherit;
+  font-size: 14px;
+  color: #f3edff;
+}
+.trust-note nav {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  font-size: 13px;
+  color: #ddd7f4;
+}
+.trust-note a:hover,
+.trust-note button:hover,
+.trust-details a,
+.security-danger a {
+  text-decoration: underline;
+}
+.entry-glass .trust-details,
+.entry-glass .modal {
+  text-align: left;
+}
+.entry-glass .trust-details p {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.trust-page {
+  height: 100dvh;
+  overflow: auto;
+  color: #f8f6ff;
+  background: radial-gradient(ellipse at top left, #302152, transparent 55%), #0b0915;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.trust-wrap {
+  max-width: 850px;
+  padding: 30px clamp(20px, 6vw, 56px) 60px;
+  margin: auto;
+}
+.trust-page nav,
+.trust-page footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+.trust-page article {
+  margin: 36px 0;
+  padding: clamp(24px, 5vw, 54px) 0;
+  border-block: 1px solid #ffffff20;
+}
+.trust-page h1 {
+  font-size: clamp(32px, 6vw, 60px);
+  line-height: 1.15;
+  letter-spacing: -0.05em;
+  margin: 12px 0 20px;
+}
+.trust-page h2 {
+  font-size: clamp(21px, 3vw, 26px);
+  line-height: 1.25;
+  margin: 32px 0 12px;
+}
+.trust-page p {
+  color: #d6d2e7;
+  margin-bottom: 14px;
+  font-size: 17px;
+}
+.trust-page small,
+.trust-page a {
+  color: #d2baff;
+}
+.trust-page article a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.security-row,
+.security-danger {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  flex-wrap: wrap;
+}
+.security-row div {
+  flex: 1 1 190px;
+}
+.security-row small {
+  display: block;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.security-danger {
+  border-color: #ed627550;
+}
+.security-danger p {
+  margin: 12px 0;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.security-danger h4,
+.security-danger button:first-of-type {
+  color: light-dark(#af1e38, #ff95a5);
+}
+.security-danger select {
+  max-width: 100%;
+}
+.security-danger input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+.security-danger button:disabled {
+  opacity: 0.5;
+}
+.account-security button {
+  white-space: normal;
+}
+@media (max-height: 800px) {
+  .prism-login .entry-glass {
+    padding-block: 24px;
+  }
+  .entry-glass h1 {
+    margin-top: 10px;
+  }
+  .entry-options {
+    margin-top: 18px;
+  }
+}

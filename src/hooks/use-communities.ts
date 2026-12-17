@@ -14,7 +14,7 @@ export function useCommunities(channelId: string) {
   useEffect(() => {
     if (connection.current?.connected) connection.current.emit("central.watch", central);
   }, [central]);
-  const { account } = useStudioAuth();
+  const { account, refresh: refreshAuth } = useStudioAuth();
   const userId = account?.user?.id;
   const [communities, setCommunities] = useState<Community[]>([]);
   const [messages, setMessages] = useState<Record<string, Message[]>>({});
@@ -94,7 +94,11 @@ export function useCommunities(channelId: string) {
         sync();
       }
     });
-    socket.on("disconnect", () => alive && setConnected(false));
+    socket.on("disconnect", (reason) => {
+      if (!alive) return;
+      setConnected(false);
+      if (reason === "io server disconnect") void refreshAuth();
+    });
     socket.on(
       "connect_error",
       () => alive && setError("Comunidades desconectadas. Tentando reconectar…"),
@@ -112,7 +116,7 @@ export function useCommunities(channelId: string) {
       connection.current = null;
       socket.disconnect();
     };
-  }, [userId, refresh]);
+  }, [userId, refresh, refreshAuth]);
   useEffect(() => {
     void history(channelId).catch((e) => setError(e.message));
   }, [channelId, history]);

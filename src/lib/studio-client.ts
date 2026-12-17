@@ -6,9 +6,9 @@ export const API_URL =
     ? ""
     : process.env.NEXT_PUBLIC_STUDIO_API_URL || "http://localhost:3002";
 export type RecentRoom = { id: string; title: string; challengeId: string; token: string };
-export function recentRooms(): RecentRoom[] {
+export function recentRooms(owner: string): RecentRoom[] {
   try {
-    const items = JSON.parse(localStorage.getItem("zuno.studio.rooms") || "[]");
+    const items = JSON.parse(localStorage.getItem("zuno.studio.rooms." + owner) || "[]");
     return Array.isArray(items)
       ? items
           .filter(
@@ -23,14 +23,15 @@ export function recentRooms(): RecentRoom[] {
     return [];
   }
 }
-export function rememberRoom(room: Room, token: string) {
+export function rememberRoom(room: Room, token: string, owner: string) {
+  if (!owner || owner.startsWith("guest:")) return;
   try {
     localStorage.setItem(
-      "zuno.studio.rooms",
+      "zuno.studio.rooms." + owner,
       JSON.stringify(
         [
           { id: room.id, title: room.title, challengeId: room.challengeId, token },
-          ...recentRooms().filter((r) => r.id !== room.id),
+          ...recentRooms(owner).filter((r) => r.id !== room.id),
         ].slice(0, 12),
       ),
     );
@@ -41,9 +42,9 @@ export function rememberRoom(room: Room, token: string) {
 export function roomUrl(id: string, token: string) {
   return `/studio/${id}#key=${token}`;
 }
-export function participantName() {
+export function participantName(owner: string) {
   try {
-    return localStorage.getItem("zuno.studio.name") || "";
+    return localStorage.getItem("zuno.studio.name." + owner) || "";
   } catch {
     return "";
   }

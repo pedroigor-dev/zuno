@@ -7,17 +7,32 @@ import { StudioRoom } from "./studio-room";
 import { StudioAuthGate, useStudioAuth } from "./studio-auth";
 
 const pending = new Map<string, Promise<RecentRoom>>();
-function openRoom(key: string, title: string) {
+function openRoom(key: string, title: string, owner: string) {
   if (pending.has(key)) return pending.get(key)!;
   const promise = (async () => {
     let id: string | null = null;
     try {
       id = localStorage.getItem(key);
     } catch {}
-    const found = recentRooms().find((r) => r.id === id);
+    const found = recentRooms(owner).find((r) => r.id === id);
     if (found) return found;
+    // Older builds kept one list. Recover only a room already linked to this account.
+    if (id && key.startsWith("zuno.studio.community." + owner + ".")) {
+      try {
+        const legacy = JSON.parse(localStorage.getItem("zuno.studio.rooms") || "[]");
+        const room =
+          Array.isArray(legacy) &&
+          legacy.find(
+            (r) => r?.id === id && typeof r.token === "string" && typeof r.title === "string",
+          );
+        if (room) {
+          rememberRoom(room, room.token, owner);
+          return room as RecentRoom;
+        }
+      } catch {}
+    }
     const result = await createStudioRoom(`${title} · Studio`.slice(0, 70), "free");
-    rememberRoom(result.room, result.token);
+    rememberRoom(result.room, result.token, owner);
     try {
       localStorage.setItem(key, result.room.id);
     } catch {}
@@ -54,10 +69,14 @@ function OpenWorkspace({
     void (
       shared
         ? communityRequest(`/` + communityId + `/studio`).then((result) => {
-            rememberRoom(result.room, result.token);
+            rememberRoom(result.room, result.token, account!.user!.id);
             return { ...result.room, token: result.token } as RecentRoom;
           })
-        : openRoom(`zuno.studio.community.${account!.user!.id}.${communityId}`, title)
+        : openRoom(
+            `zuno.studio.community.${account!.user!.id}.${communityId}`,
+            title,
+            account!.user!.id,
+          )
     )
       .then((r) => {
         if (alive) setRoom(r);

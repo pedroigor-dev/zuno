@@ -34,7 +34,8 @@ export function StudioLobby() {
   );
 }
 function AuthenticatedLobby() {
-  const { guest, requireLogin } = useStudioAuth();
+  const { guest, requireLogin, account } = useStudioAuth();
+  const owner = account!.user!.id;
   const { theme } = useExperience();
   const [selected, setSelected] = useState<ChallengeId | null>(null),
     [title, setTitle] = useState(""),
@@ -44,8 +45,8 @@ function AuthenticatedLobby() {
     [recent, setRecent] = useState<RecentRoom[]>([]);
   useEffect(() => {
     if (guest) return;
-    setRecent(recentRooms());
-    setName(participantName());
+    setRecent(recentRooms(owner));
+    setName(participantName(owner));
   }, []);
   function choose(id: ChallengeId) {
     if (guest) return requireLogin();
@@ -61,9 +62,9 @@ function AuthenticatedLobby() {
     try {
       const result = await createStudioRoom(title, selected);
       try {
-        localStorage.setItem("zuno.studio.name", name.trim());
+        localStorage.setItem("zuno.studio.name." + owner, name.trim());
       } catch {}
-      rememberRoom(result.room, result.token);
+      rememberRoom(result.room, result.token, owner);
       window.location.assign(roomUrl(result.room.id, result.token));
     } catch (e) {
       setError(

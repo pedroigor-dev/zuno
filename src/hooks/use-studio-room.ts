@@ -8,6 +8,7 @@ import type {
   Room,
   VoiceChannels,
 } from "../../shared/studio";
+import { useStudioAuth } from "@/components/studio/studio-auth";
 import { liveRoom } from "@/lib/live-room";
 import { playSound } from "@/lib/sounds";
 import { API_URL, rememberRoom } from "@/lib/studio-client";
@@ -17,6 +18,8 @@ export type OperationInput = Operation extends infer O
     : never
   : never;
 export function useStudioRoom(roomId: string, token: string, name: string) {
+  const { account, refresh } = useStudioAuth();
+  const owner = account?.user?.id;
   const [room, setRoom] = useState<Room>();
   const [status, setStatus] = useState<"connecting" | "connected" | "offline" | "error">(
     "connecting",
@@ -52,7 +55,8 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
       setStatus("connected");
       setError("");
     });
-    socket.on("disconnect", () => {
+    socket.on("disconnect", (reason) => {
+      if (reason === "io server disconnect") void refresh();
       liveRoom.clear(socket);
       setStatus("offline");
       setPeople([]);
@@ -67,7 +71,7 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
     });
     socket.on("room.snapshot", (next: Room) => {
       accept(next);
-      rememberRoom(next, token);
+      if (owner) rememberRoom(next, token, owner);
     });
     socket.on("room.presence", setPeople);
     socket.on("room.revoked", () => {
@@ -83,7 +87,7 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
       socket.disconnect();
       ref.current = undefined;
     };
-  }, [roomId, token, accept]);
+  }, [roomId, token, accept, owner, refresh]);
   useEffect(() => {
     if (!socket || !name || (socket.auth as { name?: string }).name === name) return;
     socket.auth = { roomId, token, name };

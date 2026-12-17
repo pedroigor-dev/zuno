@@ -9,3 +9,4 @@ tmp/
 test-results/
 playwright-report/
 .github/modernize/
+/public/runtime/

@@ -35,15 +35,16 @@ export default function Page() {
       </p>
       <h2>Áudio, código e serviços externos</h2>
       <p>
-        O microfone depende da autorização do navegador. A voz usa WebRTC e pode passar por um
-        serviço de retransmissão. O Zuno não grava as chamadas. Os participantes podem fazer
-        gravações por outros meios. Em conexões diretas, os participantes podem conhecer endereços
-        de rede. O teste de microfone é local.
+        O microfone depende da autorização do navegador. A voz direta usa WebRTC e o serviço STUN do
+        Google para descobrir o endereço de rede. Os participantes podem ver seu IP público. O Zuno
+        não grava as chamadas. Os participantes podem fazer gravações por outros meios. O teste de
+        microfone é local.
       </p>
       <p>
-        Quando a execução está habilitada, o código e as entradas seguem para um executor. Não
-        inclua senhas ou chaves. Hospedagem, armazenamento, autenticação e serviços de rede podem
-        processar dados técnicos, inclusive IP, em outros países. Consulte as políticas do{" "}
+        No modo navegador, o programa e a entrada são executados localmente. Compartilhar o código
+        envia uma cópia para a sala. No modo servidor, o código e a entrada seguem para um executor.
+        Não inclua senhas ou chaves. Hospedagem, armazenamento, autenticação e serviços de rede
+        podem processar dados técnicos, inclusive IP, em outros países. Consulte as políticas do{" "}
         <a href="https://policies.google.com/privacy">Google</a> e do{" "}
         <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
           GitHub

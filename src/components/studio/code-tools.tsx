@@ -9,6 +9,7 @@ import { Camera, Download, Play, Copy, X } from "lucide-react";
 
 import { useStudioAuth } from "./studio-auth";
 
+import { browserRun } from "@/lib/browser-run";
 import { API_URL } from "@/lib/studio-client";
 
 type Props = { code: string; language: string; roomId: string; token: string; connected: boolean };
@@ -40,7 +41,9 @@ const backgrounds = {
 export function CodeTools({ code, language, roomId, token, connected }: Props) {
   const { account, refresh, guest, requireLogin } = useStudioAuth();
 
-  const enabled = account?.options.execution !== false;
+  const local = account?.options.execution === false;
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
   const [stdin, setStdin] = useState(""),
     [busy, setBusy] = useState(false),
     [result, setResult] = useState<Result | null>(null),
@@ -48,7 +51,7 @@ export function CodeTools({ code, language, roomId, token, connected }: Props) {
     [capture, setCapture] = useState(false);
 
   async function run() {
-    if (guest) return requireLogin();
+    if (!local && guest) return requireLogin();
     setBusy(true);
 
     setError("");
@@ -56,6 +59,14 @@ export function CodeTools({ code, language, roomId, token, connected }: Props) {
     setResult(null);
 
     try {
+      if (local) {
+        const controller = new AbortController();
+        pending.current = controller;
+        const data = await browserRun(code, language, stdin, controller.signal);
+        setResult(data);
+        playSound(data.exitCode === 0 ? "success" : "error");
+        return;
+      }
       const response = await fetch(`${API_URL}/rooms/${roomId}/executions`, {
         method: "POST",
 
@@ -80,7 +91,8 @@ export function CodeTools({ code, language, roomId, token, connected }: Props) {
     } finally {
       setBusy(false);
 
-      void refresh();
+      pending.current = null;
+      if (!local) void refresh();
     }
   }
 
@@ -94,10 +106,9 @@ export function CodeTools({ code, language, roomId, token, connected }: Props) {
 
           disabled={
             busy ||
-            !enabled ||
             !connected ||
             !account?.user ||
-            account?.quota?.remaining === 0 ||
+            (!local && account?.quota?.remaining === 0) ||
             !code.trim() ||
             code.length > 40000
           }
@@ -107,19 +118,20 @@ export function CodeTools({ code, language, roomId, token, connected }: Props) {
           {busy ? "Executando…" : "Executar código"}
         </button>
 
+        {busy && local && <button onClick={() => pending.current?.abort()}>Parar</button>}
         <button onClick={() => setCapture(true)}>
           <Camera size={16} />
           Criar imagem
         </button>
 
         <small>
-          {enabled
+          {!local
             ? "Rascunho atual · saída visível só para você"
-            : "O editor e a exportação estão disponíveis. A execução está desativada nesta prévia."}
+            : "Execução local no navegador · só você vê o resultado"}
         </small>
       </div>
 
-      {enabled && account?.quota && (
+      {!local && account?.quota && (
         <div className="execution-quota">
           <span>
             <strong>{account.quota.remaining}</strong> de {account.quota.limit} execuções
@@ -135,87 +147,91 @@ export function CodeTools({ code, language, roomId, token, connected }: Props) {
         </div>
       )}
 
-      {enabled && (
-        <>
-          <details className="execution-input">
-            <summary>Entrada padrão (stdin)</summary>
+      <>
+        <details className="execution-input">
+          <summary>
+            Entrada padrão {local && language !== "python" ? "(readline ou prompt)" : "(stdin)"}
+          </summary>
 
-            <textarea
-              aria-label="Entrada padrão do programa"
+          <textarea
+            aria-label="Entrada padrão do programa"
 
-              value={stdin}
+            value={stdin}
 
-              onChange={(e) => setStdin(e.target.value)}
+            onChange={(e) => setStdin(e.target.value)}
 
-              maxLength={8000}
+            maxLength={8000}
 
-              placeholder="Um valor por linha, conforme o programa espera."
+            placeholder="Um valor por linha, conforme o programa espera."
 
-              rows={3}
-            />
-          </details>
+            rows={3}
+          />
+        </details>
 
-          <div className="execution-output" role="status" aria-live="polite">
-            {error ? (
-              <p className="execution-error">{error}</p>
-            ) : result ? (
-              <>
-                <header>
-                  <strong>
-                    {{
-                      success: "Concluído",
+        <div className="execution-output" role="status" aria-live="polite">
+          {error ? (
+            <p className="execution-error">{error}</p>
+          ) : result ? (
+            <>
+              <header>
+                <strong>
+                  {{
+                    success: "Concluído",
 
-                      error: "Erro no programa",
+                    error: "Erro no programa",
 
-                      timeout: "Limite de tempo atingido",
+                    timeout: "Limite de tempo atingido",
 
-                      output_limit: "Limite de saída atingido",
-                    }[result.status] || result.status}
-                  </strong>
+                    output_limit: "Limite de saída atingido",
+                  }[result.status] || result.status}
+                </strong>
 
-                  <span>
-                    {result.durationMs} ms · saída {result.exitCode ?? "interrompida"}
-                  </span>
+                <span>
+                  {result.durationMs} ms · saída {result.exitCode ?? "interrompida"}
+                </span>
 
-                  <button
-                    aria-label="Copiar saída"
+                <button
+                  aria-label="Copiar saída"
 
-                    onClick={() =>
-                      navigator.clipboard
+                  onClick={() =>
+                    navigator.clipboard
 
-                        .writeText(result.stdout + result.stderr)
+                      .writeText(result.stdout + result.stderr)
 
-                        .catch(() => setError("Não foi possível copiar."))
-                    }
-                  >
-                    <Copy size={14} />
-                  </button>
-                </header>
+                      .catch(() => setError("Não foi possível copiar."))
+                  }
+                >
+                  <Copy size={14} />
+                </button>
+              </header>
 
-                <pre>
-                  {result.stdout ||
-                    (!result.stderr
-                      ? "Sem saída. Use console.log() ou print() para mostrar valores."
-                      : "")}
-                </pre>
+              <pre>
+                {result.stdout ||
+                  (!result.stderr
+                    ? "Sem saída. Use console.log() ou print() para mostrar valores."
+                    : "")}
+              </pre>
 
-                {result.stderr && <pre className="execution-error">{result.stderr}</pre>}
-              </>
-            ) : (
-              <p>
-                {busy
-                  ? "Preparando um container descartável…"
-                  : "O resultado do seu programa aparece aqui."}
-              </p>
-            )}
-          </div>
+              {result.stderr && <pre className="execution-error">{result.stderr}</pre>}
+            </>
+          ) : (
+            <p>
+              {busy
+                ? local
+                  ? "Carregando o interpretador no navegador…"
+                  : "Preparando um container descartável…"
+                : "O resultado do seu programa aparece aqui."}
+            </p>
+          )}
+        </div>
 
-          <p className="execution-limits">
-            Até 7 s · 192 MB · sem internet ou pacotes externos. TypeScript executa com remoção de
-            tipos, sem verificação de tipos.
-          </p>
-        </>
-      )}
+        <p className="execution-limits">
+          {local
+            ? "Até 7 s · WebAssembly · Python ou QuickJS, sem Node.js, rede ou pacotes externos."
+            : "Até 7 s · 192 MB · sem internet ou pacotes externos."}{" "}
+          TypeScript executa com remoção de tipos, sem verificação de tipos.
+        </p>
+      </>
       {capture && <CodeImage code={code} language={language} close={() => setCapture(false)} />}
     </section>
   );

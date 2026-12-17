@@ -1,5 +1,6 @@
 "use client";
 import { useContext, useEffect, useRef, useState } from "react";
+import { useStudioAuth } from "./studio-auth";
 import { VoiceMediaContext } from "./voice-media-context";
 import { voicePreferences } from "@/lib/voice-preferences";
 import type { Socket } from "socket.io-client";
@@ -28,6 +29,7 @@ export function VoicePanel({
   joinRequest?: number;
   connected: boolean;
 }) {
+  const direct = useStudioAuth().account?.options.directVoice === true;
   const media = useContext(VoiceMediaContext);
   const [view, setView] = useState<VoiceView>(emptyVoice);
   const [channel, setChannel] = useState<VoiceChannel>(requestedChannel || "lounge");
@@ -40,6 +42,7 @@ export function VoicePanel({
     if (!socket) return;
     const current = new VoiceSession(socket, {
       media,
+      direct,
       changed: (next) => {
         setView(next);
         liveRoom.voice(socket, next);
@@ -55,7 +58,7 @@ export function VoicePanel({
       liveRoom.controls(socket, null);
       session.current = null;
     };
-  }, [socket, media]);
+  }, [socket, media, direct]);
   useEffect(() => {
     if (requestedChannel) {
       setChannel(requestedChannel);
@@ -79,6 +82,12 @@ export function VoicePanel({
     pending = view.status === "joining";
   return (
     <section className={`voice-dock ${active ? "is-connected" : ""}`} aria-label="Áudio da sala">
+      {direct && (
+        <small>
+          Voz direta · Seu IP público pode ficar visível para participantes. Algumas redes bloqueiam
+          o áudio.
+        </small>
+      )}
       <div className="voice-toolbar">
         <button
           className="voice-summary"

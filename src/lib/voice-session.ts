@@ -55,7 +55,11 @@ type Peer = {
   timer?: ReturnType<typeof setTimeout>;
 };
 type Incoming = VoiceSignal & { from: string };
-type Options = { media?: () => Promise<MediaStream>; changed: (view: VoiceView) => void };
+type Options = {
+  direct?: boolean;
+  media?: () => Promise<MediaStream>;
+  changed: (view: VoiceView) => void;
+};
 
 /** One explicitly joined audio session. No capture until join(); dispose() releases everything. */
 export class VoiceSession {
@@ -119,6 +123,13 @@ export class VoiceSession {
       this.update({ error: "Reconecte à sala antes de entrar na voz." });
       return;
     }
+    if (
+      this.options.direct &&
+      !window.confirm(
+        "Entrar na voz direta?\n\nOs participantes atuais e futuros da chamada podem descobrir seu IP público. A conexão usa STUN do Google e pode falhar em redes restritas. Clique em OK para aceitar e abrir o microfone.",
+      )
+    )
+      return;
     const generation = ++this.generation;
     this.update({ status: "joining", channel, error: "", muted: false, deafened: false });
     try {
@@ -143,7 +154,7 @@ export class VoiceSession {
       };
       const result = await this.request<Extract<VoiceJoinResult, { ok: true }>>(
         "voice.join",
-        channel,
+        this.options.direct ? { channel, directConsent: true } : channel,
       );
       if (generation !== this.generation) return;
       this.self = result.self;

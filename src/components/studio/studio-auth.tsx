@@ -23,6 +23,7 @@ type Account = {
     github: boolean;
     development: boolean;
     voice?: boolean;
+    directVoice?: boolean;
     execution?: boolean;
   };
   quota?: { used: number; limit: number; remaining: number; resetsAt: string };

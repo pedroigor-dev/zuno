@@ -308,6 +308,11 @@ export class VoiceSession {
   };
   private syncPeers(members: VoiceMember[]) {
     if (!this.self || !this.stream || !this.config) return;
+    if (this.options.relay) {
+      const remote = members.filter((m) => m.id !== this.self!.id);
+      this.relay?.keep(remote.filter((m) => !m.muted && !m.deafened).map((m) => m.id));
+      return;
+    }
     for (const [id, peer] of this.peers)
       if (!members.some((m) => m.id === id && m.session === peer.member.session))
         this.closePeer(id);

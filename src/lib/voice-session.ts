@@ -524,9 +524,10 @@ export class VoiceSession {
             "Não foi possível usar a saída selecionada. Confira as permissões e escolha outro dispositivo; o áudio afetado permanece silenciado.",
         });
     }
-    if (this.input === prefs.input || this.view.status !== "joined") return;
-    const revision = ++this.deviceChange,
-      epoch = this.generation,
+    if (voicePreferences.read().input !== prefs.input || this.view.status !== "joined") return;
+    const revision = ++this.deviceChange;
+    if (this.input === prefs.input) return;
+    const epoch = this.generation,
       old = this.capture;
     try {
       const next = await captureMicrophone(prefs.input, prefs.inputVolume, this.options.media);
@@ -552,7 +553,12 @@ export class VoiceSession {
         next.stop();
         return;
       }
-      this.relay?.replace(next.stream);
+      try {
+        this.relay?.replace(next.stream);
+      } catch (e) {
+        next.stop();
+        throw e;
+      }
       this.capture = next;
       this.stream = next.stream;
       this.input = prefs.input;
@@ -568,11 +574,13 @@ export class VoiceSession {
       this.applyState();
       this.update({ error: "" });
     } catch {
-      if (epoch === this.generation)
+      if (epoch === this.generation && revision === this.deviceChange) {
+        voicePreferences.set({ input: this.input });
         this.update({
           error:
             "Não foi possível trocar o microfone. Confira o dispositivo selecionado. A entrada anterior foi mantida.",
         });
+      }
     }
   }
   async resumeAudio() {

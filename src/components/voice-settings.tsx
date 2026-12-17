@@ -193,11 +193,10 @@ export function VoiceSettings({
       </button>
       {error && <p role="alert">{error}</p>}
       <p className="muted">
-        O teste é local, termina em 30 segundos e não envia áudio. Autorize o microfone pelo teste
-        para ver os nomes dos dispositivos.{" "}
+        Teste local de 30 s. Autorize o microfone para identificar os dispositivos.{" "}
         {onChange
           ? "Salve para aplicar os dispositivos e volumes à chamada."
-          : "Alterações são aplicadas imediatamente."}
+          : "Ajustes aplicados na hora."}
       </p>
       {!supported && (
         <p>

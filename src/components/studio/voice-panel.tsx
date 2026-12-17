@@ -1,5 +1,6 @@
 "use client";
 import { useContext, useEffect, useRef, useState } from "react";
+import { VoiceSettings } from "../voice-settings";
 import { Modal } from "../modal";
 import { ShieldCheck, Radio, AudioLines } from "lucide-react";
 import { useStudioAuth } from "./studio-auth";
@@ -7,6 +8,7 @@ import { VoiceMediaContext } from "./voice-media-context";
 import { voicePreferences } from "@/lib/voice-preferences";
 import type { Socket } from "socket.io-client";
 import {
+  Settings,
   Headphones,
   HeadphoneOff,
   Mic,
@@ -38,6 +40,7 @@ export function VoicePanel({
   const media = useContext(VoiceMediaContext);
   const [view, setView] = useState<VoiceView>(emptyVoice);
   const [channel, setChannel] = useState<VoiceChannel>(requestedChannel || "lounge");
+  const [devicesOpen, setDevicesOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -88,6 +91,18 @@ export function VoicePanel({
     }, 0);
     return () => clearTimeout(timer);
   }, [joinRequest, connected, socket, requestedChannel, direct, relay]);
+  const devicesButton = (
+    <button
+      type="button"
+      className="voice-gear"
+      aria-label="Configurações de voz"
+      title="Configurações de voz"
+      aria-haspopup="dialog"
+      onClick={() => setDevicesOpen(true)}
+    >
+      <Settings size={18} />
+    </button>
+  );
   const active = view.status === "joined",
     pending = view.status === "joining";
   return (
@@ -152,6 +167,30 @@ export function VoicePanel({
           </div>
         </Modal>
       )}
+      {devicesOpen && (
+        <Modal title="Configurações de voz" wide onClose={() => setDevicesOpen(false)}>
+          <div className="voice-quick-settings">
+            {active && (
+              <p className="voice-call-state">
+                <Headphones size={16} />
+                {view.muted || view.deafened
+                  ? "Seu microfone está silenciado na chamada."
+                  : "A chamada continua com o microfone ligado durante o teste."}
+              </p>
+            )}
+            <VoiceSettings />
+            {view.error && <p role="alert">{view.error}</p>}
+            {view.playbackBlocked && (
+              <button className="button ghost" onClick={() => void session.current?.resumeAudio()}>
+                Tentar ativar a saída de áudio
+              </button>
+            )}
+            <button type="button" className="button primary" onClick={() => setDevicesOpen(false)}>
+              Concluído
+            </button>
+          </div>
+        </Modal>
+      )}
       <div className="voice-toolbar">
         <button
           className="voice-summary"
@@ -183,6 +222,7 @@ export function VoicePanel({
         </button>
         {!active && !pending && (
           <>
+            {devicesButton}
             <select
               aria-label="Canal de voz"
               value={channel}
@@ -234,6 +274,7 @@ export function VoicePanel({
             >
               {view.deafened ? <HeadphoneOff size={18} /> : <Headphones size={18} />}
             </button>
+            {devicesButton}
             <button className="voice-leave" onClick={() => session.current?.leave()}>
               <PhoneOff size={17} />
               Sair da voz
@@ -272,11 +313,13 @@ export function VoicePanel({
                       <small>
                         {m.id === socket?.id
                           ? "você"
-                          : view.connections[m.id] === "connected"
-                            ? "conectado"
-                            : view.connections[m.id] === "failed"
-                              ? "falha de conexão"
-                              : "conectando…"}
+                          : relay
+                            ? "via Zuno"
+                            : view.connections[m.id] === "connected"
+                              ? "conectado"
+                              : view.connections[m.id] === "failed"
+                                ? "falha de conexão"
+                                : "conectando…"}
                       </small>
                     </span>
                     {m.deafened ? (

@@ -27,6 +27,7 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
   const [error, setError] = useState("");
   const [people, setPeople] = useState<Presence[]>([]);
   const ref = useRef<Socket | undefined>(undefined);
+  const handshake = useRef<{ roomId: string; token: string; name: string } | null>(null);
   const latestName = useRef(name);
   latestName.current = name;
   const [socket, setSocket] = useState<Socket | null>(null);
@@ -38,11 +39,13 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
   useEffect(() => {
     if (!token || !latestName.current) return;
     setStatus("connecting");
+    const fields = { roomId, token, name: latestName.current };
+    handshake.current = fields;
     const socket = io(SOCKET_URL || window.location.origin, {
       // A pending namespace handshake must not outlive this room's cleanup.
       // Keep it independent from the long-lived communities connection.
       forceNew: true,
-      auth: socketAuth({ roomId, token, name: latestName.current }),
+      auth: socketAuth(fields),
       withCredentials: true,
       transports: ["websocket"],
       reconnectionDelay: 1000,
@@ -86,11 +89,14 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
       liveRoom.clear(socket);
       socket.disconnect();
       ref.current = undefined;
+      handshake.current = null;
     };
   }, [roomId, token, accept, owner, refresh]);
   useEffect(() => {
-    if (!socket || !name || (socket.auth as { name?: string }).name === name) return;
-    socket.auth = { roomId, token, name };
+    // Keep Socket.IO's ticket callback installed for every reconnect.
+    const fields = handshake.current;
+    if (!socket || socket !== ref.current || !fields || !name || fields.name === name) return;
+    fields.name = name;
     if (!socket.connected) return;
     socket
       .timeout(5000)
@@ -105,7 +111,7 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
             );
         },
       );
-  }, [socket, name, roomId, token]);
+  }, [socket, name]);
   const send = useCallback(
     (input: OperationInput): Promise<OperationResult> =>
       new Promise((resolve) => {

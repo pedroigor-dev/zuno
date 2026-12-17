@@ -404,13 +404,13 @@ export function PreferencesPanel({
                     onChange={(e) => set("effects", e.target.value as Preferences["effects"])}
                   >
                     <option value="balanced">Equilibrado — prioriza desenho e código</option>
-                    <option value="full">Animado — mantém os efeitos no Studio</option>
+                    <option value="full">Animado — movimento nas comunidades</option>
                     <option value="minimal">Econômico — menos efeitos e transparência</option>
                   </select>
                 </label>
                 <p className="settings-note">
-                  O modo equilibrado mantém a identidade visual e pausa os fundos animados durante o
-                  trabalho no Studio.
+                  O modo equilibrado mantém o fundo estático nas comunidades. No Studio, o fundo
+                  fica parado para priorizar desenho, código e voz.
                 </p>
                 {toggle(
                   "reducedMotion",

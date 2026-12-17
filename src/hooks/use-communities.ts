@@ -120,12 +120,15 @@ export function useCommunities(channelId: string) {
   useEffect(() => {
     void history(channelId).catch((e) => setError(e.message));
   }, [channelId, history]);
-  async function act(path: string, method: string, data?: unknown) {
-    const result = await communityRequest(path, method, data);
-    // A confirmed write must not be retried just because the follow-up read failed.
-    await refresh().catch((e) => setError(e.message));
-    return result;
-  }
+  const act = useCallback(
+    async (path: string, method: string, data?: unknown) => {
+      const result = await communityRequest(path, method, data);
+      // A confirmed write must not be retried just because the follow-up read failed.
+      await refresh().catch((e) => setError(e.message));
+      return result;
+    },
+    [refresh],
+  );
   return {
     communities,
     messages,

@@ -1,7 +1,15 @@
 "use client";
 import { StudioTour } from "./studio-tour";
 import { ParticipantAvatar } from "../participant-avatar";
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import {
+  useCallback,
+  useMemo,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+} from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { javascript } from "@codemirror/lang-javascript";
@@ -44,6 +52,7 @@ const CodeMirror = dynamic(() => import("@uiw/react-codemirror"), {
   ssr: false,
   loading: () => <p className="editor-loading">Preparando o editor…</p>,
 });
+const editorSetup = { lineNumbers: true, foldGutter: true, highlightActiveLine: true };
 type Language = Room["state"]["language"];
 type RoomProps = {
   voiceChannel?: VoiceChannel;
@@ -178,6 +187,17 @@ function RoomWorkspace({
     [codeBase, setCodeBase] = useState(0),
     [codeDirty, setCodeDirty] = useState(false),
     [codeBusy, setCodeBusy] = useState(false);
+  // CodeMirror reconfigures its extensions when any of these references changes.
+  const editorExtensions = useMemo(
+    () => [
+      language === "python" ? python() : javascript({ typescript: language === "typescript" }),
+    ],
+    [language],
+  );
+  const editCode = useCallback((value: string) => {
+    setCode(value);
+    setCodeDirty(true);
+  }, []);
   const [notes, setNotes] = useState(""),
     [notesBase, setNotesBase] = useState(0),
     [notesDirty, setNotesDirty] = useState(false),
@@ -539,19 +559,12 @@ function RoomWorkspace({
                   )}
                   <CodeMirror
                     value={code}
-                    onChange={(value) => {
-                      setCode(value);
-                      setCodeDirty(true);
-                    }}
-                    extensions={[
-                      language === "python"
-                        ? python()
-                        : javascript({ typescript: language === "typescript" }),
-                    ]}
+                    onChange={editCode}
+                    extensions={editorExtensions}
                     theme={appearance === "dark" ? oneDark : "light"}
                     height="100%"
                     editable={!codeBusy}
-                    basicSetup={{ lineNumbers: true, foldGutter: true, highlightActiveLine: true }}
+                    basicSetup={editorSetup}
                     aria-label="Editor de código da sala"
                   />
                   <CodeTools

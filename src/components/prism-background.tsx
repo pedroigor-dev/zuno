@@ -11,10 +11,10 @@ const arcs = [
 ];
 const spectrum = ["#3015ff", "#006cff", "#00d9ff", "#815aff", "#ffad3d", "#ff3f32", "#ff0d93"];
 // Rasterize the optical dispersion once per size. Only the composited layers move.
-function paint(canvas: HTMLCanvasElement, layer: number) {
+function paint(canvas: HTMLCanvasElement, layer: number, compact: boolean) {
   const box = canvas.parentElement!;
-  const w = Math.min(1560, Math.ceil(box.clientWidth)),
-    h = Math.min(1120, Math.ceil(box.clientHeight));
+  const w = Math.min(compact ? 980 : 1560, Math.ceil(box.clientWidth)),
+    h = Math.min(compact ? 680 : 1120, Math.ceil(box.clientHeight));
   if (!w || !h) return;
   canvas.width = w;
   canvas.height = h;
@@ -29,7 +29,7 @@ function paint(canvas: HTMLCanvasElement, layer: number) {
     sy = h / 880;
   const scale = Math.min(sx, sy);
   ctx.globalCompositeOperation = "lighter";
-  for (const i of layer === 0 ? [1, 3] : layer === 1 ? [0, 2] : [4]) {
+  for (const i of compact ? [1, 3, 0, 2, 4] : layer === 0 ? [1, 3] : layer === 1 ? [0, 2] : [4]) {
     const shape = new Path2D(arcs[i]);
     for (const [blur, width, alpha] of [
       [38, 68, 0.28],
@@ -77,13 +77,14 @@ function paint(canvas: HTMLCanvasElement, layer: number) {
 export function PrismBackground() {
   const ref = useRef<HTMLDivElement>(null);
   const { reducedMotion, effects } = useExperience();
+  const compact = effects !== "full";
   const still = reducedMotion || effects === "minimal";
   useEffect(() => {
     const root = ref.current!;
     const layers = root.querySelectorAll("canvas");
     let timer = 0,
       frame = 0;
-    const draw = () => layers.forEach(paint);
+    const draw = () => layers.forEach((canvas, i) => paint(canvas, i, compact));
     draw();
     const resize = () => {
       clearTimeout(timer);
@@ -98,17 +99,17 @@ export function PrismBackground() {
       });
     };
     window.addEventListener("resize", resize);
-    if (!still) window.addEventListener("pointermove", move);
+    if (!still && !compact) window.addEventListener("pointermove", move);
     return () => {
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", move);
       clearTimeout(timer);
       cancelAnimationFrame(frame);
     };
-  }, [still]);
+  }, [still, compact]);
   return (
     <div ref={ref} className={"prism-scene" + (still ? " still" : "")} aria-hidden="true">
-      {[0, 1, 2].map((i) => (
+      {(compact ? [0] : [0, 1, 2]).map((i) => (
         <div key={i}>
           <canvas />
         </div>

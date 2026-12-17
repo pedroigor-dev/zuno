@@ -16,16 +16,20 @@ export function ParticipantAvatar({
   speaking?: boolean;
   id?: string;
 }) {
-  const live = useSyncExternalStore(
+  const supplied = speaking;
+  const active = useSyncExternalStore(
     liveRoom.subscribe,
-    liveRoom.getSnapshot,
-    liveRoom.getServerSnapshot,
+    () => {
+      if (supplied !== undefined || !id) return false;
+      const voice = liveRoom.getSnapshot().voice;
+      return (
+        !!voice?.speaking.includes(id) &&
+        voice.members.some((m) => m.id === id && !m.muted && !m.deafened)
+      );
+    },
+    () => false,
   );
-  speaking =
-    speaking ??
-    (!!id &&
-      !!live.voice?.speaking.includes(id) &&
-      live.voice.members.some((m) => m.id === id && !m.muted && !m.deafened));
+  const isSpeaking = supplied ?? active;
   const { reducedMotion, effects } = useExperience();
   const [hover, setHover] = useState(false);
   const [failed, setFailed] = useState("");
@@ -35,8 +39,8 @@ export function ParticipantAvatar({
       : avatar?.still;
   return (
     <span
-      className={`participant-avatar${speaking ? " is-speaking" : ""}`}
-      title={speaking ? `${name} está falando` : name}
+      className={`participant-avatar${isSpeaking ? " is-speaking" : ""}`}
+      title={isSpeaking ? `${name} está falando` : name}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
@@ -51,7 +55,7 @@ export function ParticipantAvatar({
       ) : (
         <span aria-hidden="true">{name.slice(0, 2).toUpperCase()}</span>
       )}
-      {speaking && <span className="sr-only">Falando</span>}
+      {isSpeaking && <span className="sr-only">Falando</span>}
     </span>
   );
 }

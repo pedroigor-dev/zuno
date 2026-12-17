@@ -8,7 +8,7 @@ import dynamic from "next/dynamic";
 import type { CommunityAsset } from "@/lib/model";
 import { communityRequest, uploadCommunityMedia } from "@/lib/community-client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import {
   ArrowUpRight,
@@ -40,7 +40,6 @@ import {
 import { PreferencesPanel } from "./preferences-panel";
 import { useExperience } from "./experience-provider";
 import { playSound } from "@/lib/sounds";
-import { EmbeddedStudio } from "./studio/embedded-studio";
 import { AmbientBackground } from "./ambient-background";
 import { Brand, ZGlyph } from "./brand-mark";
 import { Splash } from "./splash";
@@ -76,6 +75,17 @@ type Dialog =
   | "join"
   | "invite"
   | null;
+const EmbeddedStudio = dynamic(
+  () => import("./studio/embedded-studio").then((m) => m.EmbeddedStudio),
+  {
+    ssr: false,
+    loading: () => (
+      <div role="status" className="studio-loading">
+        Abrindo o Studio…
+      </div>
+    ),
+  },
+);
 const CommunityEmojiPicker = dynamic(() => import("./community-emoji-picker"), {
   ssr: false,
   loading: () => <p>Carregando emojis…</p>,
@@ -222,7 +232,7 @@ export function ZunoApp() {
 
   useEffect(() => {
     // Drawing emits many pointer events. Keep the decorative spotlight out of that path.
-    if (view === "studio" || reducedMotion || preferences.effects === "minimal") return;
+    if (view === "studio" || reducedMotion || preferences.effects !== "full") return;
     let frame = 0;
     let pending: PointerEvent | undefined;
     const paint = () => {
@@ -544,6 +554,55 @@ export function ZunoApp() {
     }
   }
 
+  // Keep the conversation tree out of composer keystrokes.
+  const timeline = useMemo(
+    () => (
+      <AnimatePresence initial={false}>
+        {messages.map((message) => (
+          <MessageItem
+            emojis={community.emojis}
+            canModerate={community.permissions?.includes("manageMessages")}
+            key={message.id}
+            message={message}
+            highlighted={highlight === message.id}
+            onReact={reactTo}
+            onCopy={copyMessage}
+            onReply={(item) => {
+              setReply(item.author + ": " + item.content.slice(0, 140));
+              inputRef.current?.focus();
+            }}
+            onEdit={(item) => {
+              setEditing(item.id);
+              setMessageText(item.content);
+              inputRef.current?.focus();
+            }}
+            onDelete={(id) => {
+              if (community.shared) {
+                void shared
+                  .act(`/channels/${channel.id}/messages/${id}`, "DELETE")
+                  .catch((e) => setToast(e.message));
+                return;
+              }
+              update((state) => ({
+                ...state,
+                messages: {
+                  ...state.messages,
+                  [channel.id]: (state.messages[channel.id] ?? []).filter((item) => item.id !== id),
+                },
+              }));
+              if (editing === id) {
+                setEditing(undefined);
+                setMessageText("");
+              }
+              setToast("Mensagem excluída.");
+            }}
+          />
+        ))}
+      </AnimatePresence>
+    ),
+    [messages, community, channel.id, highlight, editing, update, shared.act],
+  );
+
   if (guest && community.id !== "central")
     return (
       <div role="status" className="studio-loading">
@@ -558,7 +617,7 @@ export function ZunoApp() {
       >
         <AmbientBackground
           reduced={reducedMotion}
-          paused={view === "studio" || !live}
+          paused={preferences.effects === "full" && (view === "studio" || !live || !!dialog)}
           theme={preferences.theme}
         />
         {ready && !guest && (
@@ -652,7 +711,11 @@ export function ZunoApp() {
                 community={community}
                 theme={preferences.theme}
                 reduced={
-                  reducedMotion || (view === "studio" && preferences.effects !== "full") || !live
+                  reducedMotion ||
+                  preferences.effects !== "full" ||
+                  view === "studio" ||
+                  !!dialog ||
+                  !live
                 }
                 onAction={openDialog}
                 onInvite={
@@ -940,50 +1003,7 @@ export function ZunoApp() {
                             <p>Esse canal ainda está quietinho. Que tal dar um oi?</p>
                           </div>
                         )}
-                        <AnimatePresence initial={false}>
-                          {messages.map((message) => (
-                            <MessageItem
-                              emojis={community.emojis}
-                              canModerate={community.permissions?.includes("manageMessages")}
-                              key={message.id}
-                              message={message}
-                              highlighted={highlight === message.id}
-                              onReact={reactTo}
-                              onCopy={copyMessage}
-                              onReply={(item) => {
-                                setReply(item.author + ": " + item.content.slice(0, 140));
-                                inputRef.current?.focus();
-                              }}
-                              onEdit={(item) => {
-                                setEditing(item.id);
-                                setMessageText(item.content);
-                                inputRef.current?.focus();
-                              }}
-                              onDelete={(id) => {
-                                if (community.shared) {
-                                  void shared
-                                    .act(`/channels/${channel.id}/messages/${id}`, "DELETE")
-                                    .catch((e) => setToast(e.message));
-                                  return;
-                                }
-                                update((state) => ({
-                                  ...state,
-                                  messages: {
-                                    ...state.messages,
-                                    [channel.id]: (state.messages[channel.id] ?? []).filter(
-                                      (item) => item.id !== id,
-                                    ),
-                                  },
-                                }));
-                                if (editing === id) {
-                                  setEditing(undefined);
-                                  setMessageText("");
-                                }
-                                setToast("Mensagem excluída.");
-                              }}
-                            />
-                          ))}
-                        </AnimatePresence>
+                        {timeline}
                       </div>
                     </div>
                     <div className="composer-area">

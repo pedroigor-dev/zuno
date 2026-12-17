@@ -453,3 +453,49 @@ kbd {
     justify-content: center;
   }
 }
+/* Avoid compositing translucent, screen-sized layers on every input frame. */
+@media (min-width: 761px) {
+  :root .zuno-app.is-live :is(.window, .server-rail, .channel-sidebar, .main-panel) {
+    animation: none;
+  }
+}
+:root:not([data-effects="full"]) .zuno-app :is(.glass, .discover-card)::after {
+  content: none;
+}
+:root:not([data-effects="full"])
+  .zuno-app
+  :is(.glass, .channel-header, .composer, .room-sidebar, .workbench, .room-top, .guide-card),
+:root .zuno-app[data-view="studio"] .window.glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root:not([data-effects="full"]) .ambient-grain {
+  display: none;
+}
+:root:not([data-effects="full"]) .zuno-app .aura {
+  animation: none;
+}
+:root:not([data-effects="full"]) .entry-glass {
+  backdrop-filter: none;
+  background: linear-gradient(135deg, #242342de, #0c0b21df 65%, #301c48d6);
+}
+:root:not([data-effects="full"]) .prism-scene > div {
+  mix-blend-mode: normal;
+  transition: none;
+}
+:root:not([data-effects="full"]) .prism-scene:not(.still) canvas {
+  animation: gentle-prism 21s ease-in-out infinite alternate;
+}
+@keyframes gentle-prism {
+  from {
+    transform: translate3d(-4%, 2%, 0) scale(1.05);
+  }
+  to {
+    transform: translate3d(4%, -2%, 0) scale(1.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .prism-scene canvas {
+    animation: none !important;
+  }
+}

@@ -123,17 +123,17 @@ export function AmbientBackground({
       frame = 0,
       last = 0;
     const still = () =>
-      reduced || systemReduced.matches || appearance === "light" || (paused && effects !== "full");
+      reduced || systemReduced.matches || appearance === "light" || effects !== "full" || paused;
     const resize = () => {
       const scale = Math.min(
-        effects === "full" ? 0.6 : 0.45,
-        Math.sqrt(420000 / (innerWidth * innerHeight)),
+        effects === "full" ? 0.5 : 0.45,
+        Math.sqrt(320000 / (innerWidth * innerHeight)),
       );
       canvas.width = Math.round(innerWidth * scale);
       canvas.height = Math.round(innerHeight * scale);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(res, canvas.width, canvas.height);
-      if (still()) draw(40000);
+      if (still() && !document.hidden) draw(40000);
     };
     const draw = (ms: number) => {
       sx += (x - sx) * 0.06;
@@ -147,7 +147,7 @@ export function AmbientBackground({
       y = 0.5 - e.clientY / innerHeight;
     };
     const render = (ms: number) => {
-      if (ms - last >= (effects === "full" ? 1000 / 30 : 1000 / 20)) {
+      if (ms - last >= 1000 / 20) {
         draw(ms);
         last = ms;
       }
@@ -155,11 +155,12 @@ export function AmbientBackground({
     };
     const sync = () => {
       cancelAnimationFrame(frame);
+      if (document.hidden) return;
       if (still()) draw(40000);
-      else if (!document.hidden) frame = requestAnimationFrame(render);
+      else frame = requestAnimationFrame(render);
     };
     resize();
-    sync();
+    if (!still()) sync();
     window.addEventListener("resize", resize);
     if (!still()) window.addEventListener("pointermove", move, { passive: true });
     document.addEventListener("visibilitychange", sync);

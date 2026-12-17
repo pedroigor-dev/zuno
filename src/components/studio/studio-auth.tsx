@@ -23,6 +23,7 @@ type Account = {
     github: boolean;
     development: boolean;
     voice?: boolean;
+    socketVoice?: boolean;
     directVoice?: boolean;
     execution?: boolean;
   };

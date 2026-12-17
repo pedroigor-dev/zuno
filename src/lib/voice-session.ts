@@ -1,3 +1,4 @@
+import { SocketAudio } from "./socket-audio";
 import { VoiceLevelMeter } from "./voice-levels";
 import {
   captureMicrophone,
@@ -57,6 +58,7 @@ type Peer = {
 type Incoming = VoiceSignal & { from: string };
 type Options = {
   direct?: boolean;
+  relay?: boolean;
   media?: () => Promise<MediaStream>;
   changed: (view: VoiceView) => void;
 };
@@ -64,6 +66,7 @@ type Options = {
 /** One explicitly joined audio session. No capture until join(); dispose() releases everything. */
 export class VoiceSession {
   private view = { ...emptyVoice };
+  private relay?: SocketAudio;
   private stream?: MediaStream;
   private self?: VoiceMember;
   private config?: VoiceConfig;
@@ -86,6 +89,7 @@ export class VoiceSession {
     private socket: Socket,
     private options: Options,
   ) {
+    socket.on("voice.frame", this.frame);
     socket.on("voice.members", this.onMembers);
     socket.on("voice.signal", this.onSignal);
     socket.on("voice.ended", this.onEnded);
@@ -112,27 +116,22 @@ export class VoiceSession {
         }),
     );
   }
-  async enter(channel: VoiceChannel) {
+  async enter(channel: VoiceChannel, consent = false) {
     if (this.view.status !== "idle" && this.view.channel === channel) return;
     if (this.view.status !== "idle") this.leave();
-    await this.join(channel);
+    await this.join(channel, consent);
   }
-  async join(channel: VoiceChannel) {
+  async join(channel: VoiceChannel, consent = false) {
     if (this.disposed || this.view.status !== "idle") return;
     if (!this.socket.connected) {
       this.update({ error: "Reconecte à sala antes de entrar na voz." });
       return;
     }
-    if (
-      this.options.direct &&
-      !window.confirm(
-        "Entrar na voz direta?\n\nOs participantes atuais e futuros da chamada podem descobrir seu IP público. A conexão usa STUN do Google e pode falhar em redes restritas. Clique em OK para aceitar e abrir o microfone.",
-      )
-    )
-      return;
+    if ((this.options.direct || this.options.relay) && !consent) return;
     const generation = ++this.generation;
     this.update({ status: "joining", channel, error: "", muted: false, deafened: false });
     try {
+      if (this.options.relay) this.relay = new SocketAudio();
       const prefs = voicePreferences.read();
       this.input = prefs.input;
       this.output = prefs.output;
@@ -152,9 +151,32 @@ export class VoiceSession {
           error: "O microfone foi desconectado. Escolha um dispositivo e entre novamente.",
         });
       };
+      if (this.relay) {
+        const relay = this.relay;
+        await relay.start(stream, (pcm) => {
+          if (
+            this.relay === relay &&
+            this.self &&
+            this.view.status === "joined" &&
+            !this.view.muted &&
+            !this.view.deafened &&
+            this.view.members.some((m) => m.id !== this.self!.id && !m.deafened) &&
+            this.socket.connected &&
+            this.socket.io.engine.transport.writable
+          )
+            this.socket.emit("voice.frame", { pcm, session: this.self.session });
+        });
+        if (generation !== this.generation) return;
+        relay.volume(this.view.volume);
+        void this.resumeAudio();
+      }
       const result = await this.request<Extract<VoiceJoinResult, { ok: true }>>(
         "voice.join",
-        this.options.direct ? { channel, directConsent: true } : channel,
+        this.options.relay
+          ? { channel, socketConsent: true }
+          : this.options.direct
+            ? { channel, directConsent: true }
+            : channel,
       );
       if (generation !== this.generation) return;
       this.self = result.self;
@@ -202,6 +224,8 @@ export class VoiceSession {
     if (this.socket.connected && this.view.status !== "idle") this.socket.emit("voice.leave");
     clearTimeout(this.expiry);
     clearInterval(this.meter);
+    this.relay?.close();
+    this.relay = undefined;
     this.levelMeter?.close();
     this.levelMeter = undefined;
     for (const id of this.peers.keys()) this.closePeer(id);
@@ -231,6 +255,7 @@ export class VoiceSession {
     this.disposed = true;
     this.unsubscribeDevices?.();
     this.leave();
+    this.socket.off("voice.frame", this.frame);
     this.socket.off("voice.members", this.onMembers);
     this.socket.off("voice.signal", this.onSignal);
     this.socket.off("voice.ended", this.onEnded);
@@ -260,6 +285,26 @@ export class VoiceSession {
     }
     this.update({ members: roster.members });
     this.syncPeers(roster.members);
+  };
+  private frame = (packet: {
+    from: string;
+    session: string;
+    targetSession: string;
+    pcm: ArrayBuffer;
+  }) => {
+    if (
+      !this.relay ||
+      !this.self ||
+      this.self.session !== packet.targetSession ||
+      this.view.deafened
+    )
+      return;
+    if (
+      this.view.members.some(
+        (m) => m.id === packet.from && m.session === packet.session && !m.muted && !m.deafened,
+      )
+    )
+      this.relay.play(packet.from, packet.pcm);
   };
   private syncPeers(members: VoiceMember[]) {
     if (!this.self || !this.stream || !this.config) return;
@@ -432,6 +477,7 @@ export class VoiceSession {
     this.applyState();
   }
   private applyState() {
+    this.relay?.mute(this.view.deafened);
     if ((this.view.muted || this.view.deafened) && this.self) {
       this.update({ speaking: this.view.speaking.filter((id) => id !== this.self!.id) });
     }
@@ -454,6 +500,7 @@ export class VoiceSession {
   setVolume(volume: number) {
     volume = Math.max(0, Math.min(100, volume));
     this.update({ volume });
+    this.relay?.volume(volume);
     for (const peer of this.peers.values()) peer.audio.volume = volume / 100;
   }
   private async configureDevices() {
@@ -462,6 +509,7 @@ export class VoiceSession {
     this.capture?.gain(prefs.inputVolume);
     if (this.output !== prefs.output) {
       this.output = prefs.output;
+      if (this.relay) void this.resumeAudio();
       const results = await Promise.allSettled(
         [...this.peers.values()].map((p) => this.routeOutput(p)),
       );
@@ -499,6 +547,7 @@ export class VoiceSession {
         next.stop();
         return;
       }
+      this.relay?.replace(next.stream);
       this.capture = next;
       this.stream = next.stream;
       this.input = prefs.input;
@@ -522,6 +571,16 @@ export class VoiceSession {
     }
   }
   async resumeAudio() {
+    if (this.relay) {
+      const relay = this.relay;
+      try {
+        await relay.route(this.output);
+        if (this.relay === relay) this.update({ playbackBlocked: false });
+      } catch {
+        if (this.relay === relay) this.update({ playbackBlocked: true });
+      }
+      return;
+    }
     const results = await Promise.allSettled(
       [...this.peers.values()]
         .filter((p) => p.audio.srcObject)
@@ -581,6 +640,7 @@ export class VoiceSession {
         this.levelMeter?.speaking(this.self.id, 0, now)
       )
         speaking.add(this.self.id);
+      for (const m of this.view.members) if (this.relay?.speaking(m.id)) speaking.add(m.id);
       for (const [id, peer] of this.peers) {
         let fallback = 0;
         if (peer.member.muted || peer.member.deafened) continue;

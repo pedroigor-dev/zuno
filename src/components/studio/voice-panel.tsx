@@ -1,5 +1,7 @@
 "use client";
 import { useContext, useEffect, useRef, useState } from "react";
+import { Modal } from "../modal";
+import { ShieldCheck, Radio, AudioLines } from "lucide-react";
 import { useStudioAuth } from "./studio-auth";
 import { VoiceMediaContext } from "./voice-media-context";
 import { voicePreferences } from "@/lib/voice-preferences";
@@ -29,7 +31,10 @@ export function VoicePanel({
   joinRequest?: number;
   connected: boolean;
 }) {
-  const direct = useStudioAuth().account?.options.directVoice === true;
+  const options = useStudioAuth().account?.options;
+  const direct = options?.directVoice === true,
+    relay = options?.socketVoice === true;
+  const [invite, setInvite] = useState<VoiceChannel | null>(null);
   const media = useContext(VoiceMediaContext);
   const [view, setView] = useState<VoiceView>(emptyVoice);
   const [channel, setChannel] = useState<VoiceChannel>(requestedChannel || "lounge");
@@ -38,11 +43,13 @@ export function VoicePanel({
   viewRef.current = view;
   const session = useRef<VoiceSession | null>(null);
   useEffect(() => {
+    setInvite(null);
     setView(emptyVoice);
     if (!socket) return;
     const current = new VoiceSession(socket, {
       media,
       direct,
+      relay,
       changed: (next) => {
         setView(next);
         liveRoom.voice(socket, next);
@@ -58,7 +65,7 @@ export function VoicePanel({
       liveRoom.controls(socket, null);
       session.current = null;
     };
-  }, [socket, media, direct]);
+  }, [socket, media, direct, relay]);
   useEffect(() => {
     if (requestedChannel) {
       setChannel(requestedChannel);
@@ -74,19 +81,76 @@ export function VoicePanel({
       if (!current) return;
       handledRequest.current = joinRequest;
       setExpanded(true);
-      void current.enter(requestedChannel || "lounge");
+      const target = requestedChannel || "lounge";
+      if (viewRef.current.status !== "idle" && viewRef.current.channel === target) return;
+      if (direct || relay) setInvite(target);
+      else void current.enter(target);
     }, 0);
     return () => clearTimeout(timer);
-  }, [joinRequest, connected, socket, requestedChannel]);
+  }, [joinRequest, connected, socket, requestedChannel, direct, relay]);
   const active = view.status === "joined",
     pending = view.status === "joining";
   return (
     <section className={`voice-dock ${active ? "is-connected" : ""}`} aria-label="Áudio da sala">
-      {direct && (
-        <small>
-          Voz direta · Seu IP público pode ficar visível para participantes. Algumas redes bloqueiam
-          o áudio.
-        </small>
+      {invite && connected && (
+        <Modal
+          title={active ? "Trocar de canal?" : "Entrar na voz?"}
+          onClose={() => setInvite(null)}
+        >
+          <div className="voice-invite">
+            <div className="voice-destination">
+              <span>
+                <Headphones size={22} />
+              </span>
+              <div>
+                <small>ZUNO STUDIO</small>
+                <strong>{invite === "lounge" ? "Sala de estar" : "Foco & companhia"}</strong>
+              </div>
+              <AudioLines size={28} aria-hidden />
+            </div>
+            <div className="voice-notice">
+              {relay ? <ShieldCheck size={20} /> : <Radio size={20} />}
+              <div>
+                <strong>
+                  {relay
+                    ? "Seu IP fica oculto dos participantes"
+                    : "Conexão direta entre participantes"}
+                </strong>
+                <p>
+                  {relay
+                    ? "O áudio passa pelo servidor do Zuno com criptografia em trânsito. O servidor recebe o áudio e não grava a chamada."
+                    : "Quem está na chamada ou entrar depois pode descobrir seu IP público. Usamos o STUN do Google. Algumas redes bloqueiam a conexão."}
+                </p>
+              </div>
+            </div>
+            <div className="voice-notice">
+              <Mic size={20} />
+              <div>
+                <strong>Microfone ligado ao entrar</strong>
+                <p>
+                  Você pode silenciar ou sair a qualquer momento.
+                  {relay ? " Se a franquia acabar, a chamada termina." : ""}
+                </p>
+              </div>
+            </div>
+            <div className="voice-invite-actions">
+              <button type="button" className="button ghost" onClick={() => setInvite(null)}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="button primary"
+                onClick={() => {
+                  setInvite(null);
+                  void session.current?.enter(invite, true);
+                }}
+              >
+                <Mic size={17} />
+                {active ? "Trocar de canal" : "Entrar com áudio"}
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
       <div className="voice-toolbar">
         <button
@@ -107,8 +171,12 @@ export function VoicePanel({
             </strong>
             <small>
               {active
-                ? `${view.members.length}/6 na voz · ${Object.values(view.connections).filter((s) => s === "connected").length} conexões de áudio`
-                : "Voz ao vivo · somente nesta bancada"}
+                ? relay
+                  ? `${view.members.length}/6 na voz · via Zuno`
+                  : `${view.members.length}/6 na voz · ${Object.values(view.connections).filter((s) => s === "connected").length} conexões de áudio`
+                : relay
+                  ? "Voz via Zuno · IP oculto na sala"
+                  : "Voz ao vivo · somente nesta bancada"}
             </small>
           </span>
           <ChevronDown size={15} />
@@ -128,7 +196,8 @@ export function VoicePanel({
               disabled={!connected || !socket}
               onClick={() => {
                 setExpanded(true);
-                void session.current?.join(channel);
+                if (direct || relay) setInvite(channel);
+                else void session.current?.join(channel);
               }}
             >
               <Mic size={15} />

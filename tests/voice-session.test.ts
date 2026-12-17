@@ -111,16 +111,11 @@ test("declining direct voice never requests audio or joins", async () => {
     capture = true;
     throw Error("unexpected");
   }, true);
-  Object.defineProperty(globalThis, "window", {
-    value: { confirm: () => false },
-    configurable: true,
-  });
   try {
     await f.session.join("lounge");
     assert.equal(capture, false);
     assert.equal(f.emitted.length, 0);
   } finally {
-    Reflect.deleteProperty(globalThis, "window");
     f.session.dispose();
   }
 });

@@ -2478,3 +2478,92 @@
 .embedded-back:hover {
   background: #ad79d42a;
 }
+.voice-invite {
+  display: grid;
+  gap: 22px;
+  color: var(--ink);
+  text-align: left;
+  white-space: normal;
+}
+.voice-destination {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--a1) 21%, transparent),
+    color-mix(in srgb, var(--a2) 6%, transparent)
+  );
+  border: 1px solid var(--line-strong);
+}
+.voice-destination span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: white;
+  border-radius: 15px;
+  background: linear-gradient(140deg, var(--a2), var(--a1) 70%);
+  box-shadow: 0 5px 22px -8px var(--glow);
+}
+.voice-destination small {
+  display: block;
+  font: 600 10px var(--f-mono);
+  letter-spacing: 0.15em;
+  color: var(--soft);
+  margin-bottom: 4px;
+}
+.voice-destination strong {
+  font-size: 18px;
+  line-height: 1.2;
+}
+.voice-destination > svg {
+  margin-left: auto;
+  color: var(--accent-bright);
+}
+.voice-notice {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 12px;
+  line-height: 1.4;
+  font-size: 16px;
+}
+.voice-notice > svg {
+  color: var(--accent-bright);
+  margin-top: 1px;
+}
+.voice-notice p {
+  font-size: 15px;
+  line-height: 1.5;
+  margin: 4px 0 0;
+  color: var(--soft);
+}
+.voice-invite-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  gap: 10px;
+}
+.voice-invite-actions .button {
+  min-height: 44px;
+  padding: 10px 17px;
+}
+@media (max-width: 460px) {
+  .voice-invite {
+    gap: 16px;
+  }
+  .voice-invite-actions {
+    flex-direction: column-reverse;
+  }
+  .voice-invite-actions .button {
+    width: 100%;
+  }
+  .voice-destination > svg {
+    display: none;
+  }
+}

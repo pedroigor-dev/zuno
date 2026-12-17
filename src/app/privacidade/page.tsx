@@ -35,10 +35,11 @@ export default function Page() {
       </p>
       <h2>Áudio, código e serviços externos</h2>
       <p>
-        O microfone depende da autorização do navegador. A voz direta usa WebRTC e o serviço STUN do
-        Google para descobrir o endereço de rede. Os participantes podem ver seu IP público. O Zuno
-        não grava as chamadas. Os participantes podem fazer gravações por outros meios. O teste de
-        microfone é local.
+        O microfone depende da autorização do navegador. Na voz via Zuno, o áudio passa pelo
+        servidor por uma conexão criptografada. O servidor pode processar o áudio e o IP de origem.
+        Não há criptografia de ponta a ponta. A chamada não transmite seu IP aos demais
+        participantes. O Zuno contabiliza o tráfego para limitar o consumo e não grava as chamadas.
+        Os participantes podem fazer gravações por outros meios. O teste de microfone é local.
       </p>
       <p>
         No modo navegador, o programa e a entrada são executados localmente. Compartilhar o código

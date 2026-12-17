@@ -153,19 +153,28 @@ export class VoiceSession {
       };
       if (this.relay) {
         const relay = this.relay;
-        await relay.start(stream, (pcm) => {
-          if (
-            this.relay === relay &&
-            this.self &&
-            this.view.status === "joined" &&
-            !this.view.muted &&
-            !this.view.deafened &&
-            this.view.members.some((m) => m.id !== this.self!.id && !m.deafened) &&
-            this.socket.connected &&
-            this.socket.io.engine.transport.writable
-          )
-            this.socket.emit("voice.frame", { pcm, session: this.self.session });
-        });
+        await relay.start(
+          stream,
+          (opus) => {
+            if (
+              this.relay === relay &&
+              this.self &&
+              this.view.status === "joined" &&
+              !this.view.muted &&
+              !this.view.deafened &&
+              this.view.members.some((m) => m.id !== this.self!.id && !m.deafened) &&
+              this.socket.connected &&
+              this.socket.io.engine.transport.writable
+            )
+              this.socket.emit("voice.frame", { opus, session: this.self.session });
+          },
+          () => {
+            if (this.relay === relay) {
+              this.leave();
+              this.update({ error: "O Opus parou. Entre novamente na voz." });
+            }
+          },
+        );
         if (generation !== this.generation) return;
         relay.volume(this.view.volume);
         void this.resumeAudio();
@@ -173,7 +182,7 @@ export class VoiceSession {
       const result = await this.request<Extract<VoiceJoinResult, { ok: true }>>(
         "voice.join",
         this.options.relay
-          ? { channel, socketConsent: true }
+          ? { channel, socketConsent: true, codec: "opus1" }
           : this.options.direct
             ? { channel, directConsent: true }
             : channel,
@@ -286,31 +295,32 @@ export class VoiceSession {
     this.update({ members: roster.members });
     this.syncPeers(roster.members);
   };
-  private frame = (packet: {
-    from: string;
-    session: string;
-    targetSession: string;
-    pcm: ArrayBuffer;
-  }) => {
+  private frame = (packet: ArrayBuffer) => {
     if (
       !this.relay ||
       !this.self ||
-      this.self.session !== packet.targetSession ||
-      this.view.deafened
+      this.view.deafened ||
+      !(packet instanceof ArrayBuffer) ||
+      packet.byteLength !== 272
     )
       return;
-    if (
-      this.view.members.some(
-        (m) => m.id === packet.from && m.session === packet.session && !m.muted && !m.deafened,
-      )
-    )
-      this.relay.play(packet.from, packet.pcm);
+    // Two binary UUIDs bind the audio to this exact pair of channel sessions.
+    const bytes = new Uint8Array(packet);
+    const uuid = (offset: number) =>
+      Array.from(bytes.subarray(offset, offset + 16), (b) => b.toString(16).padStart(2, "0")).join(
+        "",
+      );
+    if (uuid(16) !== this.self.session.replaceAll("-", "")) return;
+    const from = uuid(0);
+    const member = this.view.members.find((m) => m.session.replaceAll("-", "") === from);
+    if (member && !member.muted && !member.deafened)
+      this.relay.decode(member.session, bytes.subarray(32));
   };
   private syncPeers(members: VoiceMember[]) {
     if (!this.self || !this.stream || !this.config) return;
     if (this.options.relay) {
       const remote = members.filter((m) => m.id !== this.self!.id);
-      this.relay?.keep(remote.filter((m) => !m.muted && !m.deafened).map((m) => m.id));
+      this.relay?.keep(remote);
       return;
     }
     for (const [id, peer] of this.peers)

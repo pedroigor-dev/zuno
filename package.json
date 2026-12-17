@@ -25,6 +25,7 @@
     "driver.js": "^1.14.0",
     "emoji-picker-react": "^5.1.5",
     "html-to-image": "^1.11.13",
+    "libopus-wasm": "0.5.1",
     "lucide-react": "latest",
     "motion": "latest",
     "next": "latest",

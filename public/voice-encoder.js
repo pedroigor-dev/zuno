@@ -1,6 +1,6 @@
-// 40 ms, 16 kHz mono. Logarithmic PCM, with a short tail after speech.
+// 60 ms at 16 kHz. Keep 300 ms of room tone after speech.
 class VoiceEncoder extends AudioWorkletProcessor {
-  frame=new Uint8Array(640);
+  frame=new Float32Array(960);
   pos=0;
   power=0;
   tail=0;
@@ -10,9 +10,9 @@ class VoiceEncoder extends AudioWorkletProcessor {
     for(const raw of samples){
       const x=Math.max(-1,Math.min(1,raw));
       this.power+=x*x;
-      this.frame[this.pos++]=128+Math.round(Math.sign(x)*127*Math.log1p(255*Math.abs(x))/Math.log(256));
-      if(this.pos===640){
-        if(this.power/640>0.000009)this.tail=8;
+      this.frame[this.pos++]=x;
+      if(this.pos===960){
+        if(this.power/960>0.000009)this.tail=6;
         if(this.tail>0){this.port.postMessage(this.frame);this.tail--;}
         this.pos=this.power=0;
       }

@@ -20,3 +20,14 @@ await build({
   outfile: out + "/worker.js",
   define: { "process.env.NODE_ENV": '"production"' },
 });
+await copyFile("node_modules/libopus-wasm/LICENSE", out + "/libopus-wasm-license.txt");
+await build({
+  entryPoints: ["scripts/voice-opus.js"],
+  bundle: true,
+  format: "esm",
+  external: ["node:module"],
+  define: { process: "undefined" },
+  platform: "browser",
+  minify: true,
+  outfile: out + "/voice-opus-v1.js",
+});

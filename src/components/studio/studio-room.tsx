@@ -257,7 +257,7 @@ function RoomWorkspace({
       playSound("message");
     }
   }
-  const { guest, requireLogin } = useStudioAuth();
+  const { guest, requireLogin, account } = useStudioAuth();
   async function invite() {
     if (guest) return requireLogin();
     try {
@@ -381,12 +381,14 @@ function RoomWorkspace({
       ) : (
         <main className="room-layout">
           <section className="workbench">
-            <VoicePanel
-              socket={socket}
-              connected={connected}
-              requestedChannel={voiceChannel}
-              joinRequest={voiceJoinRequest}
-            />
+            {account?.options.voice !== false && (
+              <VoicePanel
+                socket={socket}
+                connected={connected}
+                requestedChannel={voiceChannel}
+                joinRequest={voiceJoinRequest}
+              />
+            )}
             <div className="workbench-tabs" role="tablist" aria-label="Bancada">
               {[
                 { id: "board", label: "Quadro", icon: PencilRuler },

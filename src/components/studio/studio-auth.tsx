@@ -18,7 +18,13 @@ import { API_URL } from "@/lib/studio-client";
 type Account = {
   canClaim?: boolean;
   user: { id: string; name: string } | null;
-  options: { google: boolean; github: boolean; development: boolean };
+  options: {
+    google: boolean;
+    github: boolean;
+    development: boolean;
+    voice?: boolean;
+    execution?: boolean;
+  };
   quota?: { used: number; limit: number; remaining: number; resetsAt: string };
 };
 const Context = createContext<{
@@ -39,7 +45,7 @@ export function StudioAuthProvider({ children }: { children: ReactNode }) {
       const response = await fetch(`${API_URL}/auth/me`, {
         credentials: "include",
         cache: "no-store",
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(20000),
       });
       if (!response.ok) throw new Error("Não foi possível consultar sua conta.");
       setAccount(await response.json());
@@ -93,9 +99,14 @@ export function StudioAuthProvider({ children }: { children: ReactNode }) {
         <Modal title="Entre para continuar" onClose={() => setPrompt(false)}>
           <div className="form-stack">
             <p className="muted">
-              Como visitante, você pode conversar, entrar na voz e colaborar no Studio da Zuno
-              Central. Entre na sua conta para usar este recurso.
+              Como visitante, você pode conversar e colaborar no Studio da Zuno Central. Entre na
+              sua conta para usar este recurso.
             </p>
+            {!account?.options.google &&
+              !account?.options.github &&
+              !account?.options.development && (
+                <small>O login com conta ainda não foi habilitado nesta prévia.</small>
+              )}
             {account?.options.google && (
               <a className="button primary" href={API_URL + "/auth/google?returnTo=%2F"}>
                 <GoogleIcon />
@@ -267,7 +278,7 @@ export function StudioAuthGate({
           !account.options.google &&
           !account.options.github &&
           !account.options.development && (
-            <p>O login ainda está sendo configurado. Volte em breve.</p>
+            <small>Beta aberta para visitantes. O login com conta será liberado em breve.</small>
           )}
         {loading && (
           <p className="sr-only" role="status">

@@ -134,6 +134,10 @@ export function ZunoApp() {
     if (view !== "studio") setVoiceJoinRequest(undefined);
   }, [view]);
   function openVoice(channel: "lounge" | "focus") {
+    if (account?.options.voice === false) {
+      setToast("Voz indisponível nesta prévia.");
+      return;
+    }
     setVoiceChannel(channel);
     setVoiceJoinRequest(++voiceRequestCounter.current);
     setView("studio");
@@ -720,18 +724,22 @@ export function ZunoApp() {
                     </button>
                   ))}
                 </ChannelCategory>
-                <ChannelCategory title="Canais de voz">
-                  <button className="channel-button" onClick={() => openVoice("lounge")}>
-                    <Volume2 size={18} />
-                    <span>Sala de estar</span>
-                  </button>
-                  <VoiceChannelMembers channel="lounge" />
-                  <button className="channel-button" onClick={() => openVoice("focus")}>
-                    <Volume2 size={18} />
-                    <span>Foco & companhia</span>
-                  </button>
-                  <VoiceChannelMembers channel="focus" />
-                </ChannelCategory>
+                {account?.options.voice !== false ? (
+                  <ChannelCategory title="Canais de voz">
+                    <button className="channel-button" onClick={() => openVoice("lounge")}>
+                      <Volume2 size={18} />
+                      <span>Sala de estar</span>
+                    </button>
+                    <VoiceChannelMembers channel="lounge" />
+                    <button className="channel-button" onClick={() => openVoice("focus")}>
+                      <Volume2 size={18} />
+                      <span>Foco & companhia</span>
+                    </button>
+                    <VoiceChannelMembers channel="focus" />
+                  </ChannelCategory>
+                ) : (
+                  <p className="community-local-note">Voz indisponível nesta prévia.</p>
+                )}
                 <p className="community-local-note">
                   {community.shared
                     ? shared.connected
@@ -768,7 +776,9 @@ export function ZunoApp() {
                     <small>{preferences.status || "Disponível"}</small>
                   </span>
                 </button>
-                <SidebarVoiceControls onOpen={() => openVoice("lounge")} />
+                {account?.options.voice !== false && (
+                  <SidebarVoiceControls onOpen={() => openVoice("lounge")} />
+                )}
                 <button
                   className="icon-button small-icon"
                   aria-label="Configurações"

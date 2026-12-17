@@ -38,7 +38,7 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
   useEffect(() => {
     if (!token || !latestName.current) return;
     setStatus("connecting");
-    const socket = io(API_URL, {
+    const socket = io(API_URL || window.location.origin, {
       // A pending namespace handshake must not outlive this room's cleanup.
       // Keep it independent from the long-lived communities connection.
       forceNew: true,

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { useStudioAuth } from "@/components/studio/studio-auth";
 import { communityRequest } from "@/lib/community-client";
-import { API_URL } from "@/lib/studio-client";
+import { socketAuth, SOCKET_URL } from "@/lib/studio-client";
 import type { Community, Message } from "@/lib/model";
 
 export function useCommunities(channelId: string) {
@@ -81,7 +81,9 @@ export function useCommunities(channelId: string) {
       clearTimeout(timer);
       timer = setTimeout(() => void refresh().catch((e) => alive && setError(e.message)), 80);
     };
-    const socket = io(`${API_URL}/communities`, {
+    const socket = io(`${SOCKET_URL}/communities`, {
+      forceNew: true,
+      auth: socketAuth(),
       withCredentials: true,
       transports: ["websocket", "polling"],
     });

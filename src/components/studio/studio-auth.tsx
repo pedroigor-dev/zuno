@@ -40,20 +40,26 @@ export function StudioAuthProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<Account | null>(null),
     [error, setError] = useState("");
   const inFlight = useRef(false);
+  const started = useRef(0);
   const refresh = useCallback(async () => {
     if (inFlight.current) return;
     inFlight.current = true;
+    if (!started.current) started.current = Date.now();
     try {
       const response = await fetch(`${API_URL}/auth/me`, {
         credentials: "include",
         cache: "no-store",
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(12000),
       });
       if (!response.ok) throw new Error("Não foi possível consultar sua conta.");
-      setAccount(await response.json());
+      const data = await response.json();
+      if (!data?.options) throw new Error();
+      setAccount(data);
+      started.current = 0;
       setError("");
     } catch {
-      setError("O Studio está indisponível no momento. Tentaremos reconectar automaticamente.");
+      if (Date.now() - started.current >= 90000 || !navigator.onLine)
+        setError("O Studio está indisponível no momento. Tentaremos reconectar automaticamente.");
     } finally {
       inFlight.current = false;
     }
@@ -72,17 +78,20 @@ export function StudioAuthProvider({ children }: { children: ReactNode }) {
     };
   }, [refresh]);
   useEffect(() => {
-    if (!error) return;
-    const retry = setInterval(() => {
-      if (!document.hidden) void refresh();
-    }, 10000);
+    if (account && !error) return;
+    const retry = setInterval(
+      () => {
+        if (!document.hidden) void refresh();
+      },
+      account || error ? 10000 : 4000,
+    );
     const online = () => void refresh();
     window.addEventListener("online", online);
     return () => {
       clearInterval(retry);
       window.removeEventListener("online", online);
     };
-  }, [error, refresh]);
+  }, [account, error, refresh]);
   const [prompt, setPrompt] = useState(false);
   const guest = !!account?.user?.id.startsWith("guest:");
   const requireLogin = useCallback(() => setPrompt(true), []);
@@ -179,8 +188,14 @@ export function StudioAuthGate({
       setBusy(false);
     }
   }
+  const loading = !account;
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setTimeout(() => setWaiting(true), 700);
+    return () => clearTimeout(timer);
+  }, [loading]);
   if (account?.user) return <Session key={account.user.id}>{children}</Session>;
-  const loading = !account && !error;
   function signIn(provider: "github" | "google") {
     const { pathname, search, hash } = window.location;
     const destination = pathname === "/login" ? "/" : pathname + search + hash;
@@ -197,7 +212,19 @@ export function StudioAuthGate({
       <div className="entry-glass">
         <ZGlyph size={64} haze={false} />
         <h1>Entrar no Zuno</h1>
-        <p>{login ? "Seu espaço para criar em conjunto." : "Entre para continuar no Studio."}</p>
+        {loading && waiting && !error ? (
+          <div className="wake-zuno" role="status">
+            <span aria-hidden="true">
+              <img src="/zuno-mascot.png" width="46" height="46" alt="" />✦
+            </span>
+            <div>
+              Preparando seu universo…
+              <small>O servidor está acordando. A entrada será liberada automaticamente.</small>
+            </div>
+          </div>
+        ) : (
+          <p>{login ? "Seu espaço para criar em conjunto." : "Entre para continuar no Studio."}</p>
+        )}
         <div className="entry-options">
           {(loading || account?.options.google) && (
             <button
@@ -224,10 +251,17 @@ export function StudioAuthGate({
           {(loading || account?.options.github || account?.options.google) && (
             <span className="entry-divider">ou</span>
           )}
-          <a href="/visitante">
-            <UserRound size={20} />
-            Entrar como visitante
-          </a>
+          {loading ? (
+            <button type="button" disabled>
+              <UserRound size={20} />
+              Entrar como visitante
+            </button>
+          ) : (
+            <a href="/visitante">
+              <UserRound size={20} />
+              Entrar como visitante
+            </a>
+          )}
         </div>
         {deleted && <p role="status">Conta do Zuno excluída.</p>}
         <div className="trust-note">
@@ -282,7 +316,7 @@ export function StudioAuthGate({
           !account.options.development && (
             <small>Beta aberta para visitantes. O login com conta será liberado em breve.</small>
           )}
-        {loading && (
+        {loading && !waiting && (
           <p className="sr-only" role="status">
             Conectando…
           </p>

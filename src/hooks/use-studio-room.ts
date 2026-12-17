@@ -11,7 +11,7 @@ import type {
 import { useStudioAuth } from "@/components/studio/studio-auth";
 import { liveRoom } from "@/lib/live-room";
 import { playSound } from "@/lib/sounds";
-import { API_URL, rememberRoom } from "@/lib/studio-client";
+import { SOCKET_URL, socketAuth, rememberRoom } from "@/lib/studio-client";
 export type OperationInput = Operation extends infer O
   ? O extends Operation
     ? Omit<O, "id">
@@ -38,11 +38,11 @@ export function useStudioRoom(roomId: string, token: string, name: string) {
   useEffect(() => {
     if (!token || !latestName.current) return;
     setStatus("connecting");
-    const socket = io(API_URL || window.location.origin, {
+    const socket = io(SOCKET_URL || window.location.origin, {
       // A pending namespace handshake must not outlive this room's cleanup.
       // Keep it independent from the long-lived communities connection.
       forceNew: true,
-      auth: { roomId, token, name: latestName.current },
+      auth: socketAuth({ roomId, token, name: latestName.current }),
       withCredentials: true,
       transports: ["websocket"],
       reconnectionDelay: 1000,

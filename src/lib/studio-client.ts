@@ -5,6 +5,27 @@ export const API_URL =
   process.env.NEXT_PUBLIC_STUDIO_API_URL === "same-origin"
     ? ""
     : process.env.NEXT_PUBLIC_STUDIO_API_URL || "http://localhost:3002";
+export const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_ORIGIN || API_URL;
+
+// Socket.IO invokes this again on reconnect. Never expose the HttpOnly session.
+export function socketAuth(fields: Record<string, string> = {}) {
+  if (!process.env.NEXT_PUBLIC_SOCKET_ORIGIN) return fields;
+  return async (done: (value: Record<string, string>) => void) => {
+    try {
+      const response = await fetch("/auth/socket-ticket", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) throw new Error();
+      const { ticket } = await response.json();
+      done({ ...fields, ticket });
+    } catch {
+      done({ ...fields, ticket: "" });
+    }
+  };
+}
 export type RecentRoom = { id: string; title: string; challengeId: string; token: string };
 export function recentRooms(owner: string): RecentRoom[] {
   try {

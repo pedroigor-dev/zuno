@@ -7,10 +7,12 @@ const nextConfig: NextConfig = {
     : {}),
   async rewrites() {
     if (!render) return [];
-    return ["auth", "profile", "rooms", "communities", "media/avatars", "health"].map((prefix) => ({
-      source: "/" + prefix + "/:path*",
-      destination: render + "/" + prefix + "/:path*",
-    }));
+    return ["auth", "profile", "rooms", "communities", "media/avatars", "health"].flatMap(
+      (prefix) => [
+        { source: "/" + prefix, destination: render + "/" + prefix },
+        { source: "/" + prefix + "/:path+", destination: render + "/" + prefix + "/:path+" },
+      ],
+    );
   },
   distDir: process.env.ZUNO_BROWSER_QA === "true" ? ".next-qa" : ".next",
   async headers() {

@@ -41,6 +41,7 @@ export function StudioAuthProvider({ children }: { children: ReactNode }) {
     [error, setError] = useState("");
   const inFlight = useRef(false);
   const started = useRef(0);
+  const ready = useRef(false);
   const refresh = useCallback(async () => {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -55,10 +56,11 @@ export function StudioAuthProvider({ children }: { children: ReactNode }) {
       const data = await response.json();
       if (!data?.options) throw new Error();
       setAccount(data);
+      ready.current = true;
       started.current = 0;
       setError("");
     } catch {
-      if (Date.now() - started.current >= 90000 || !navigator.onLine)
+      if (ready.current || Date.now() - started.current >= 90000 || !navigator.onLine)
         setError("O Studio está indisponível no momento. Tentaremos reconectar automaticamente.");
     } finally {
       inFlight.current = false;

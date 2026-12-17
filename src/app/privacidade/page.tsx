@@ -19,6 +19,11 @@ export default function Page() {
         as sessões. A sessão dura até sete dias ou, como visitante, 24 horas. O estado temporário do
         login vale por até dez minutos.
       </p>
+      <p>
+        A Vercel entrega a interface e encaminha as solicitações da API ao Render. As conexões em
+        tempo real de chat, Studio e voz vão diretamente ao servidor do Zuno no Render. Para abrir
+        cada conexão, usamos um passe de uso único que expira em 30 segundos.
+      </p>
       <h2>Dados compartilhados</h2>
       <p>
         As mensagens, reações e atividades da Zuno Central ficam visíveis a quem entrar, inclusive

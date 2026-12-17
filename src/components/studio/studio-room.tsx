@@ -34,7 +34,7 @@ import { useStudioRoom } from "@/hooks/use-studio-room";
 import { participantName, recentRooms } from "@/lib/studio-client";
 import { Whiteboard } from "./advanced-whiteboard";
 import { TaskBoard } from "./task-board";
-import { StudioAuthGate, StudioAccount } from "./studio-auth";
+import { StudioAuthGate, StudioAccount, useStudioAuth } from "./studio-auth";
 import { VoicePanel } from "./voice-panel";
 import type { VoiceChannel } from "../../../shared/studio";
 import { CodeTools } from "./code-tools";
@@ -68,6 +68,7 @@ function RoomEntry({
   voiceChannel,
   voiceJoinRequest,
 }: RoomProps) {
+  const { guest } = useStudioAuth();
   const [token, setToken] = useState(""),
     [name, setName] = useState(""),
     [joined, setJoined] = useState(false),
@@ -79,10 +80,10 @@ function RoomEntry({
       recentRooms().find((r) => r.id === roomId)?.token ||
       "";
     setToken(key);
-    setName(embeddedName || participantName());
-    if (embeddedToken) setJoined(true);
+    setName(guest ? "Visitante" : embeddedName || participantName());
+    if (embeddedToken || guest) setJoined(true);
     setLoaded(true);
-  }, [roomId, embeddedToken, embeddedName]);
+  }, [roomId, embeddedToken, embeddedName, guest]);
   if (!loaded) return <div className="studio-loading">Abrindo sua bancada…</div>;
   if (!token)
     return (
@@ -255,7 +256,9 @@ function RoomWorkspace({
       playSound("message");
     }
   }
+  const { guest, requireLogin } = useStudioAuth();
   async function invite() {
+    if (guest) return requireLogin();
     try {
       await navigator.clipboard.writeText(
         `${window.location.origin}/studio/${roomId}#key=${token}`,
@@ -733,7 +736,7 @@ function RoomWorkspace({
                       }
                     }}
                     aria-describedby="studio-chat-shortcut"
-                    maxLength={1500}
+                    maxLength={guest ? 500 : 1500}
                     disabled={chatBusy}
                     rows={2}
                   />

@@ -64,6 +64,7 @@ import {
 } from "@/lib/model";
 
 type Dialog =
+  | "claim"
   | "community-settings"
   | "space"
   | "channel"
@@ -83,14 +84,15 @@ const CommunityEmojiPicker = dynamic(() => import("./community-emoji-picker"), {
 export function ZunoApp() {
   const { workspace: localWorkspace, update, ready, storageError } = useWorkspace();
   const { reducedMotion } = useExperience();
-  const [communityId, setCommunityId] = useState("personal");
-  const [channelId, setChannelId] = useState("personal-notes");
+  const { account, refresh: refreshAccount, guest, requireLogin } = useStudioAuth();
+  const [communityId, setCommunityId] = useState(guest ? "central" : "personal");
+  const [channelId, setChannelId] = useState(guest ? "central-geral" : "personal-notes");
   const shared = useCommunities(channelId);
   const workspace = {
     ...localWorkspace,
-    communities: [...shared.communities, ...localWorkspace.communities],
+    communities: [...shared.communities, ...(guest ? [] : localWorkspace.communities)],
     joined: [...shared.communities.map((c) => c.id), ...localWorkspace.joined],
-    messages: { ...localWorkspace.messages, ...shared.messages },
+    messages: { ...(guest ? {} : localWorkspace.messages), ...shared.messages },
   };
   const [busy, setBusy] = useState(false);
   const inviteAttempt = useRef(0);
@@ -123,7 +125,7 @@ export function ZunoApp() {
   const [draftPreferences, setDraftPreferences] = useState<Preferences>(workspace.preferences);
   const [preferencesPending, setPreferencesPending] = useState(false);
   const [highlight, setHighlight] = useState<string>();
-  const [live, setLive] = useState(false);
+  const [live, setLive] = useState(guest);
   const [membersOpen, setMembersOpen] = useState(true);
   const [voiceChannel, setVoiceChannel] = useState<"lounge" | "focus">("lounge");
   const [voiceJoinRequest, setVoiceJoinRequest] = useState<number>();
@@ -154,9 +156,11 @@ export function ZunoApp() {
       description: "Peça a um administrador um cargo com acesso aos canais.",
     };
   useEffect(() => {
+    if (guest && community.id !== "central") return;
     if (channel.id !== channelId) setChannelId(channel.id);
   }, [channel.id, channelId]);
   useEffect(() => {
+    if (guest && community.id !== "central") return;
     if (community.id !== communityId) {
       setCommunityId(community.id);
       setView("chat");
@@ -172,12 +176,16 @@ export function ZunoApp() {
     if (!live) return;
     const token = new URLSearchParams(window.location.hash.slice(1)).get("community-invite");
     if (token) {
+      if (guest) {
+        requireLogin();
+        return;
+      }
       setInviteValue(token);
       setDialog("join");
     }
-  }, [live]);
+  }, [live, guest, requireLogin]);
   const messages = workspace.messages[channel.id] ?? [];
-  const { account, refresh: refreshAccount } = useStudioAuth();
+
   const accountId = account?.user?.id;
   const [localStatus, setLocalStatus] = useState({ id: "", text: "" });
   useEffect(() => {
@@ -281,6 +289,16 @@ export function ZunoApp() {
   }, [highlight]);
 
   function openDialog(next: Dialog) {
+    if (!guest && community.id === "central" && next === "community-settings") {
+      setToast("A Zuno Central é um espaço público compartilhado.");
+      return;
+    }
+    if (
+      guest &&
+      next &&
+      ["community-settings", "space", "channel", "join", "invite"].includes(next)
+    )
+      return requireLogin();
     setNewName("");
     setNewDescription("");
     setFormError("");
@@ -522,6 +540,12 @@ export function ZunoApp() {
     }
   }
 
+  if (guest && community.id !== "central")
+    return (
+      <div role="status" className="studio-loading">
+        {shared.error || "Abrindo a Zuno Central…"}
+      </div>
+    );
   return (
     <MotionConfig reducedMotion={reducedMotion ? "always" : "user"}>
       <div
@@ -533,7 +557,7 @@ export function ZunoApp() {
           paused={view === "studio" || !live}
           theme={preferences.theme}
         />
-        {ready && (
+        {ready && !guest && (
           <Splash
             theme={preferences.theme}
             reduced={reducedMotion}
@@ -628,20 +652,28 @@ export function ZunoApp() {
                 }
                 onAction={openDialog}
                 onInvite={
-                  community.shared && community.permissions?.includes("inviteMembers")
-                    ? async () => {
-                        const attempt = ++inviteAttempt.current;
-                        openDialog("invite");
-                        setInviteValue("");
-                        try {
-                          const result = await communityRequest(`/${community.id}/invite`, "POST");
-                          if (attempt === inviteAttempt.current)
-                            setInviteValue(`${location.origin}/#community-invite=${result.token}`);
-                        } catch (e) {
-                          if (attempt === inviteAttempt.current) setFormError((e as Error).message);
+                  guest
+                    ? requireLogin
+                    : community.shared && community.permissions?.includes("inviteMembers")
+                      ? async () => {
+                          const attempt = ++inviteAttempt.current;
+                          openDialog("invite");
+                          setInviteValue("");
+                          try {
+                            const result = await communityRequest(
+                              `/${community.id}/invite`,
+                              "POST",
+                            );
+                            if (attempt === inviteAttempt.current)
+                              setInviteValue(
+                                `${location.origin}/#community-invite=${result.token}`,
+                              );
+                          } catch (e) {
+                            if (attempt === inviteAttempt.current)
+                              setFormError((e as Error).message);
+                          }
                         }
-                      }
-                    : undefined
+                      : undefined
                 }
               />
               <div className="sidebar-scroll">
@@ -655,16 +687,11 @@ export function ZunoApp() {
                 >
                   <PencilRuler size={18} />
                   <span>Zuno Studio</span>
-                  <span className="studio-entry-badge">CRIAR</span>
+                  <span className="studio-entry-badge">
+                    {community.id === "central" ? "ABRIR" : "CRIAR"}
+                  </span>
                 </button>
-                <a
-                  className="sidebar-search"
-                  href="/visitante"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Zuno Central ↗
-                </a>
+
                 <button className="sidebar-search" onClick={() => openDialog("search")}>
                   <Search size={15} />
                   <span>Buscar uma conversa</span>
@@ -673,7 +700,7 @@ export function ZunoApp() {
                 <ChannelCategory
                   title="Canais de texto"
                   onAdd={
-                    !community.shared || community.permissions?.includes("manageChannels")
+                    guest || !community.shared || community.permissions?.includes("manageChannels")
                       ? () => openDialog("channel")
                       : undefined
                   }
@@ -718,11 +745,21 @@ export function ZunoApp() {
                   </p>
                 )}
               </div>
+              {guest && (
+                <button className="button primary" onClick={requireLogin}>
+                  Entrar na conta
+                </button>
+              )}
+              {account?.canClaim && (
+                <button className="button" onClick={() => openDialog("claim")}>
+                  Vincular mensagens de visitante
+                </button>
+              )}
               <StudioConnection onOpen={() => setView("studio")} />
               <div className="user-panel">
                 <button
                   className="user-panel-profile"
-                  onClick={() => openDialog("settings")}
+                  onClick={() => (guest ? requireLogin() : openDialog("settings"))}
                   aria-label="Editar meu perfil"
                 >
                   <Avatar index={4} online />
@@ -981,6 +1018,11 @@ export function ZunoApp() {
                               className="icon-button attach-button"
                               aria-label="Anexar imagem"
                               onClick={() => {
+                                if (guest) return requireLogin();
+                                if (community.id === "central") {
+                                  setToast("Os canais da Central aceitam apenas texto e emojis.");
+                                  return;
+                                }
                                 if (fileRef.current) {
                                   fileRef.current.accept =
                                     "image/png,image/jpeg,image/webp,image/gif";
@@ -1007,7 +1049,7 @@ export function ZunoApp() {
                             aria-label={`Mensagem em ${channel.name}`}
                             placeholder={`Converse em #${channel.name}`}
                             rows={1}
-                            maxLength={2000}
+                            maxLength={guest ? 500 : 2000}
                             value={messageText}
                             onChange={(e) => setMessageText(e.target.value)}
                             onKeyDown={(e) => {
@@ -1025,6 +1067,11 @@ export function ZunoApp() {
                               title="Enviar GIF do seu dispositivo"
                               disabled={busy || !!editing}
                               onClick={() => {
+                                if (guest) return requireLogin();
+                                if (community.id === "central") {
+                                  setToast("Os canais da Central aceitam apenas texto e emojis.");
+                                  return;
+                                }
                                 if (fileRef.current) {
                                   fileRef.current.accept = "image/gif,image/webp";
                                   fileRef.current.click();
@@ -1224,6 +1271,7 @@ export function ZunoApp() {
           <Modal
             title={
               {
+                claim: "Vincular mensagens de visitante",
                 "community-settings": "Configurações da comunidade",
                 space: "Um espaço com a sua cara",
                 channel: "Uma nova conversa",
@@ -1247,6 +1295,33 @@ export function ZunoApp() {
             wide={dialog === "search" || dialog === "settings" || dialog === "community-settings"}
             settings={dialog === "settings" || dialog === "community-settings"}
           >
+            {dialog === "claim" && (
+              <div className="form-stack">
+                <p>
+                  Suas mensagens de visitante nos canais públicos passarão a mostrar seu nome de
+                  conta. As reações também serão vinculadas.
+                </p>
+                <button
+                  className="button primary"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await shared.act("/claim", "POST");
+                      await refreshAccount();
+                      setDialog(null);
+                    } catch (e) {
+                      setFormError((e as Error).message);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  Vincular à minha conta
+                </button>
+                {formError && <p role="alert">{formError}</p>}
+              </div>
+            )}
             {dialog === "community-settings" && community.shared && (
               <CommunitySettings
                 community={community}

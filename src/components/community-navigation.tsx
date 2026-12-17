@@ -163,13 +163,15 @@ export function CommunityHeader({
 }
 
 export function StudioConnection({ onOpen }: { onOpen: () => void }) {
-  const { account, error, refresh } = useStudioAuth();
+  const { account, error, refresh, guest } = useStudioAuth();
   const label = error
     ? "Studio indisponível"
     : !account
       ? "Conectando ao Studio…"
       : account.user
-        ? "Conta conectada"
+        ? guest
+          ? "Sessão de visitante"
+          : "Conta conectada"
         : "Studio disponível";
   return (
     <div className={`studio-connection ${error ? "unavailable" : account ? "available" : ""}`}>
@@ -183,7 +185,9 @@ export function StudioConnection({ onOpen }: { onOpen: () => void }) {
           {error
             ? "Clique para tentar novamente"
             : account?.user
-              ? account.user.name
+              ? guest
+                ? "Acesso por 24 horas"
+                : account.user.name
               : "Quadro, código e voz"}
         </small>
       </button>

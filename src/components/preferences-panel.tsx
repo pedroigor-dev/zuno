@@ -1,5 +1,5 @@
 "use client";
-import { LogoutButton } from "./studio/studio-auth";
+import { LogoutButton, useStudioAuth } from "./studio/studio-auth";
 import { SettingsNavigation } from "./settings-navigation";
 import { useProfile } from "./profile-provider";
 import { ParticipantAvatar } from "./participant-avatar";
@@ -49,7 +49,8 @@ export function PreferencesPanel({
   onClearError: () => void;
   error: string;
 }) {
-  const [section, setSection] = useState<string>("profile");
+  const { guest, requireLogin } = useStudioAuth();
+  const [section, setSection] = useState<string>(guest ? "appearance" : "profile");
   const [soundNotice, setSoundNotice] = useState("");
   const [saved, setSaved] = useState(value);
   const [voice, setVoice] = useState<VoicePreferences>(() => voicePreferences.read());
@@ -165,7 +166,7 @@ export function PreferencesPanel({
               </div>
             }
             active={section}
-            select={setSection}
+            select={(id) => (guest && id === "profile" ? requireLogin() : setSection(id))}
             identity={
               <>
                 <ParticipantAvatar name={value.name || "Você"} avatar={avatar} />

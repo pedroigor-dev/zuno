@@ -17,6 +17,12 @@ Este repositório contém o **frontend**. A API está no repositório separado [
 
 ![Catálogo de desafios](docs/screenshots/studio-lobby.jpg)
 
+## Como experimentar
+
+Em **Entrar como visitante**, o Zuno abre a interface principal na Zuno Central. A sessão dura 24 horas e o nome é sempre Visitante. Os canais de texto, o quadro, o código, as decisões, as tarefas e as salas de voz da Central são compartilhados. Evite publicar informações pessoais ou segredos nesse espaço.
+
+Uma conta é necessária para personalizar o perfil, enviar arquivos, executar código, criar comunidades ou acessar áreas privadas. Depois de entrar na conta no mesmo navegador, você tem 30 minutos para vincular as mensagens e reações da sessão de visitante. O vínculo é opcional e torna seu nome visível nessas mensagens.
+
 ## O que funciona
 
 O Studio apresenta um tutorial na primeira entrada. Para rever, use **Configurações → Atalhos** ou chame o mascote com **Alt+Z**. Foto/GIF e nick aparecem para os participantes reais da sala, inclusive na voz; o contorno verde indica atividade de áudio. Não há perfis nem comunidades de demonstração no início.

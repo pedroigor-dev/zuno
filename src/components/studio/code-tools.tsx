@@ -38,7 +38,7 @@ const backgrounds = {
 };
 
 export function CodeTools({ code, language, roomId, token, connected }: Props) {
-  const { account, refresh } = useStudioAuth();
+  const { account, refresh, guest, requireLogin } = useStudioAuth();
 
   const [stdin, setStdin] = useState(""),
     [busy, setBusy] = useState(false),
@@ -47,6 +47,7 @@ export function CodeTools({ code, language, roomId, token, connected }: Props) {
     [capture, setCapture] = useState(false);
 
   async function run() {
+    if (guest) return requireLogin();
     setBusy(true);
 
     setError("");

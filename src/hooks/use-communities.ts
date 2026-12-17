@@ -7,6 +7,13 @@ import { API_URL } from "@/lib/studio-client";
 import type { Community, Message } from "@/lib/model";
 
 export function useCommunities(channelId: string) {
+  const central = channelId.startsWith("central-") || channelId.startsWith("open-");
+  const connection = useRef<ReturnType<typeof io> | null>(null);
+  const watching = useRef(central);
+  watching.current = central;
+  useEffect(() => {
+    if (connection.current?.connected) connection.current.emit("central.watch", central);
+  }, [central]);
   const { account } = useStudioAuth();
   const userId = account?.user?.id;
   const [communities, setCommunities] = useState<Community[]>([]);
@@ -47,7 +54,7 @@ export function useCommunities(channelId: string) {
     const user = current.current.userId;
     if (!user) return;
     const request = ++refreshRequest.current;
-    const result = await communityRequest<Community[]>();
+    const result = await communityRequest<Community[]>("?central=1");
     if (current.current.userId !== user || request !== refreshRequest.current) return;
     channelRef.current = result.flatMap((c) => c.channels.map((ch) => ch.id));
     setMessages((all) =>
@@ -78,8 +85,11 @@ export function useCommunities(channelId: string) {
       withCredentials: true,
       transports: ["websocket", "polling"],
     });
+    connection.current = socket;
+    socket.on("central.changed", sync);
     socket.on("connect", () => {
       if (alive) {
+        socket.emit("central.watch", watching.current);
         setConnected(true);
         sync();
       }
@@ -99,6 +109,7 @@ export function useCommunities(channelId: string) {
       alive = false;
       clearTimeout(timer);
       clearInterval(interval);
+      connection.current = null;
       socket.disconnect();
     };
   }, [userId, refresh]);

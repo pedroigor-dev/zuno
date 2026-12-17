@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { Brand } from "@/components/brand-mark";
 import { AmbientBackground } from "@/components/ambient-background";
-import { StudioAuthGate } from "./studio-auth";
+import { StudioAuthGate, useStudioAuth } from "./studio-auth";
 import { useExperience } from "../experience-provider";
 import { Modal } from "@/components/modal";
 import { challenges, type ChallengeId } from "../../../shared/studio";
@@ -34,6 +34,7 @@ export function StudioLobby() {
   );
 }
 function AuthenticatedLobby() {
+  const { guest, requireLogin } = useStudioAuth();
   const { theme } = useExperience();
   const [selected, setSelected] = useState<ChallengeId | null>(null),
     [title, setTitle] = useState(""),
@@ -42,10 +43,12 @@ function AuthenticatedLobby() {
     [error, setError] = useState(""),
     [recent, setRecent] = useState<RecentRoom[]>([]);
   useEffect(() => {
+    if (guest) return;
     setRecent(recentRooms());
     setName(participantName());
   }, []);
   function choose(id: ChallengeId) {
+    if (guest) return requireLogin();
     setSelected(id);
     setTitle(challenges.find((c) => c.id === id)!.title);
     setError("");

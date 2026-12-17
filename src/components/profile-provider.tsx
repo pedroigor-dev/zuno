@@ -17,7 +17,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const user = account?.user?.id;
   useEffect(() => {
     setAvatar(null);
-    if (!user) return;
+    if (!user || user.startsWith("guest:")) return;
     const controller = new AbortController();
     fetch(`${API_URL}/profile/me`, { credentials: "include", signal: controller.signal })
       .then(async (r) => {

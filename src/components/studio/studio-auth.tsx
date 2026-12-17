@@ -16,15 +16,18 @@ import { LogOut, UserRound } from "lucide-react";
 import { API_URL } from "@/lib/studio-client";
 
 type Account = {
+  canClaim?: boolean;
   user: { id: string; name: string } | null;
   options: { google: boolean; github: boolean; development: boolean };
   quota?: { used: number; limit: number; remaining: number; resetsAt: string };
 };
 const Context = createContext<{
   account: Account | null;
+  guest: boolean;
+  requireLogin: () => void;
   refresh: () => Promise<void>;
   error: string;
-}>({ account: null, refresh: async () => {}, error: "" });
+}>({ account: null, guest: false, requireLogin: () => {}, refresh: async () => {}, error: "" });
 export function StudioAuthProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<Account | null>(null),
     [error, setError] = useState("");
@@ -72,9 +75,66 @@ export function StudioAuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("online", online);
     };
   }, [error, refresh]);
-  return <Context.Provider value={{ account, refresh, error }}>{children}</Context.Provider>;
+  const [prompt, setPrompt] = useState(false);
+  const guest = !!account?.user?.id.startsWith("guest:");
+  const requireLogin = useCallback(() => setPrompt(true), []);
+  useEffect(() => {
+    if (!guest) {
+      setPrompt(false);
+      return;
+    }
+    const timer = setInterval(() => void refresh(), 60000);
+    return () => clearInterval(timer);
+  }, [guest, refresh]);
+  return (
+    <Context.Provider value={{ account, refresh, error, guest, requireLogin }}>
+      {children}
+      {guest && prompt && (
+        <Modal title="Entre para continuar" onClose={() => setPrompt(false)}>
+          <div className="form-stack">
+            <p className="muted">
+              Como visitante, você pode conversar, entrar na voz e colaborar no Studio da Zuno
+              Central. Entre na sua conta para usar este recurso.
+            </p>
+            {account?.options.google && (
+              <a className="button primary" href={API_URL + "/auth/google?returnTo=%2F"}>
+                <GoogleIcon />
+                Continuar com Google
+              </a>
+            )}
+            {account?.options.github && (
+              <a className="button" href={API_URL + "/auth/github?returnTo=%2F"}>
+                <GitHubIcon />
+                Continuar com GitHub
+              </a>
+            )}
+            {account?.options.development && !account.options.github && !account.options.google && (
+              <button
+                className="button primary"
+                onClick={async () => {
+                  const r = await fetch(API_URL + "/auth/development", {
+                    method: "POST",
+                    credentials: "include",
+                  });
+                  if (r.ok) window.location.replace("/");
+                }}
+              >
+                Entrar no ambiente local
+              </button>
+            )}
+            <button className="button" onClick={() => setPrompt(false)}>
+              Continuar como visitante
+            </button>
+          </div>
+        </Modal>
+      )}
+    </Context.Provider>
+  );
 }
 export const useStudioAuth = () => useContext(Context);
+function Session({ children }: { children: ReactNode }) {
+  return children;
+}
 export function StudioAuthGate({
   children,
   login = false,
@@ -103,7 +163,7 @@ export function StudioAuthGate({
       setBusy(false);
     }
   }
-  if (account?.user) return children;
+  if (account?.user) return <Session key={account.user.id}>{children}</Session>;
   const loading = !account && !error;
   function signIn(provider: "github" | "google") {
     const { pathname, search, hash } = window.location;
@@ -153,7 +213,7 @@ export function StudioAuthGate({
             Entrar como visitante
           </a>
         </div>
-        <small>Converse, desenhe e escreva código sem criar uma conta.</small>
+        <small>Entre na voz, converse e crie junto na Zuno Central.</small>
         {account?.options.development &&
           (showLocal || (!account.options.google && !account.options.github)) && (
             <>

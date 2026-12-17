@@ -1,4 +1,5 @@
 "use client";
+import { useStudioAuth } from "./studio-auth";
 import { useExperience } from "@/components/experience-provider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -27,6 +28,7 @@ export default function DrawingCanvas({
   roomId,
 }: WhiteboardProps) {
   const { appearance } = useExperience();
+  const { guest, requireLogin } = useStudioAuth();
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null),
     [status, setStatus] = useState("Quadro pronto"),
     [expanded, setExpanded] = useState(false),
@@ -270,6 +272,20 @@ export default function DrawingCanvas({
       </div>
       <div
         className="drawing-canvas"
+        onPasteCapture={(e) => {
+          if (guest && e.clipboardData.files.length) {
+            e.preventDefault();
+            e.stopPropagation();
+            requireLogin();
+          }
+        }}
+        onDropCapture={(e) => {
+          if (guest && e.dataTransfer.files.length) {
+            e.preventDefault();
+            e.stopPropagation();
+            requireLogin();
+          }
+        }}
         onPointerDownCapture={() => {
           interacting.current = true;
         }}
@@ -284,7 +300,7 @@ export default function DrawingCanvas({
           validateEmbeddable={false}
           UIOptions={{
             canvasActions: { saveToActiveFile: false, export: { saveFileToDisk: true } },
-            tools: { image: true },
+            tools: { image: !guest },
           }}
           onLinkOpen={(element, event) => {
             event.preventDefault();
@@ -293,7 +309,7 @@ export default function DrawingCanvas({
           }}
         >
           <MainMenu>
-            <MainMenu.DefaultItems.LoadScene />
+            {!guest && <MainMenu.DefaultItems.LoadScene />}
             <MainMenu.DefaultItems.Export />
             <MainMenu.DefaultItems.SaveAsImage />
             <MainMenu.DefaultItems.ClearCanvas />
